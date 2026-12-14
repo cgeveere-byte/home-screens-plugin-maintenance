@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Ordered maintenance items with row color interpolated between a 0% and 100% color based on age relative to the target duration.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -18,7 +18,10 @@
     "color0Opacity": 0,
     "color100Hex": "#7f1d1d",
     "color100Opacity": 0.75,
-    "showDaysSince": false
+    "showDaysSince": false,
+    "colorMidHex": "#f59e0b",
+    "colorMidOpacity": 0,
+    "colorMidAt": 50
   },
   "defaultSize": {
     "w": 480,
@@ -66,7 +69,10 @@
       "targetUnit": {
         "type": "string",
         "title": "Target unit",
-        "enum": ["days", "hours"],
+        "enum": [
+          "days",
+          "hours"
+        ],
         "default": "days"
       },
       "color0Hex": {
@@ -85,6 +91,32 @@
         "maximum": 1,
         "ui:widget": "slider",
         "ui:step": 0.05
+      },
+      "colorMidHex": {
+        "type": "string",
+        "title": "Middle color (optional)",
+        "description": "Hex color for the middle stop. Leave opacity at 0 to ignore.",
+        "default": "#f59e0b",
+        "ui:widget": "color"
+      },
+      "colorMidOpacity": {
+        "type": "number",
+        "title": "Middle opacity",
+        "description": "Opacity of the middle color (0 = skip middle stop).",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1,
+        "ui:widget": "slider",
+        "ui:step": 0.05
+      },
+      "colorMidAt": {
+        "type": "integer",
+        "title": "Middle stop at %",
+        "description": "Where the middle color sits between 0% and 100%.",
+        "default": 50,
+        "minimum": 1,
+        "maximum": 99,
+        "ui:widget": "slider"
       },
       "color100Hex": {
         "type": "string",
