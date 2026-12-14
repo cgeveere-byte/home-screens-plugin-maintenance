@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.31';
+const VERSION = '1.0.32';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -189,25 +189,37 @@ function parseIconList(raw: string): { path: string; color: string | null; strok
 function transformSvg(svgText: string, color: string | null, strokeScale: number | null): string {
   if (!svgText) return svgText;
   let s = svgText;
+  const doScale = strokeScale != null && strokeScale > 0 && Math.abs(strokeScale - 1) > 0.001;
+  const scaleNum = (num: string, unit: string) => {
+    const n = parseFloat(num);
+    if (!isFinite(n) || !doScale) return num + (unit || '');
+    return `${(n * (strokeScale as number)).toFixed(4).replace(/\.?0+$/, '')}${unit || ''}`;
+  };
+
+  // Rewrite every style attribute: recolor fill/stroke and scale stroke-width together
+  s = s.replace(/style="([^"]*)"/gi, (_m, styles) => {
+    const parts = String(styles)
+      .split(';')
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((decl) => {
+        const cm = decl.match(/^(fill|stroke)\s*:\s*(.+)$/i);
+        if (cm && color) {
+          const prop = cm[1].toLowerCase();
+          const val = cm[2].trim().toLowerCase();
+          if (val === 'none' || val === 'transparent') return decl;
+          return `${prop}:${color}`;
+        }
+        const sm = decl.match(/^stroke-width\s*:\s*([0-9.]+)([a-z%]*)$/i);
+        if (sm && doScale) {
+          return `stroke-width:${scaleNum(sm[1], sm[2])}`;
+        }
+        return decl;
+      });
+    return parts.length ? `style="${parts.join(';')}"` : '';
+  });
 
   if (color) {
-    s = s.replace(/style="([^"]*)"/gi, (_m, styles) => {
-      const parts = String(styles)
-        .split(';')
-        .map((p) => p.trim())
-        .filter(Boolean)
-        .map((decl) => {
-          const m = decl.match(/^(fill|stroke)\s*:\s*(.+)$/i);
-          if (m) {
-            const prop = m[1].toLowerCase();
-            const val = m[2].trim().toLowerCase();
-            if (val === 'none' || val === 'transparent') return decl;
-            return `${prop}:${color}`;
-          }
-          return decl;
-        });
-      return parts.length ? `style="${parts.join(';')}"` : '';
-    });
     s = s.replace(/\s(fill|stroke)="(?!none\b|transparent\b)[^"]*"/gi, (_m, prop) => ` ${prop}="${color}"`);
     s = s.replace(/\s(fill|stroke)='(?!none\b|transparent\b)[^']*'/gi, (_m, prop) => ` ${prop}='${color}'`);
     s = s.replace(/<svg\b([^>]*)>/i, (_m, attrs) => {
@@ -216,15 +228,9 @@ function transformSvg(svgText: string, color: string | null, strokeScale: number
     });
   }
 
-  if (strokeScale != null && strokeScale > 0 && Math.abs(strokeScale - 1) > 0.001) {
-    const scale = (num: string, unit: string) => {
-      const n = parseFloat(num);
-      if (!isFinite(n)) return num + unit;
-      return `${(n * strokeScale).toFixed(4).replace(/\.?0+$/, '')}${unit || ''}`;
-    };
-    s = s.replace(/stroke-width\s*:\s*([0-9.]+)([a-z%]*)/gi, (_m, num, unit) => `stroke-width:${scale(num, unit)}`);
-    s = s.replace(/stroke-width="([0-9.]+)([a-z%]*)"/gi, (_m, num, unit) => `stroke-width="${scale(num, unit)}"`);
-    s = s.replace(/stroke-width='([0-9.]+)([a-z%]*)'/gi, (_m, num, unit) => `stroke-width='${scale(num, unit)}'`);
+  if (doScale) {
+    s = s.replace(/stroke-width="([0-9.]+)([a-z%]*)"/gi, (_m, num, unit) => `stroke-width="${scaleNum(num, unit)}"`);
+    s = s.replace(/stroke-width='([0-9.]+)([a-z%]*)'/gi, (_m, num, unit) => `stroke-width='${scaleNum(num, unit)}'`);
   }
 
   return s;
