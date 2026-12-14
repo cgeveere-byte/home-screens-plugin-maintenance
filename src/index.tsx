@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.20';
+const VERSION = '1.0.21';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -269,15 +269,16 @@ function ItemIcon({ raw }: { raw: string }) {
   const [src, setSrc] = React.useState<string | null>(url);
   React.useEffect(() => {
     if (!url) { setSrc(null); return; }
-    if (!url.toLowerCase().includes('.svg')) { setSrc(url); return; }
+    setSrc(url);
+    if (!url.toLowerCase().includes('.svg')) return;
     let revoked: string | null = null;
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(url, { credentials: 'same-origin' });
+        const res = await fetch(url, { credentials: 'include' });
         if (!res.ok) return;
         const text = await res.text();
-        if (cancelled) return;
+        if (cancelled || !text.includes('<svg')) return;
         const blob = new Blob([text], { type: 'image/svg+xml' });
         revoked = URL.createObjectURL(blob);
         setSrc(revoked);
