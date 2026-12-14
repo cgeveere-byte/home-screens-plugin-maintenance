@@ -1,0 +1,79 @@
+{
+  "id": "maintenance",
+  "name": "Maintenance List",
+  "version": "1.0.0",
+  "description": "Ordered maintenance items with Fresh / Aging / Stale conditional formatting based on a customizable target duration.",
+  "author": "cgeveere-byte",
+  "license": "MIT",
+  "minAppVersion": "1.7.1",
+  "moduleType": "maintenance",
+  "category": "Personal",
+  "icon": "wrench",
+  "defaultConfig": {
+    "title": "Maintenance",
+    "items": "# HVAC\nChange filter|2026-10-01\nClean vents|2026-06-15\n# Plumbing\nCheck under sink|2026-11-20\nFlush water heater|2025-12-01",
+    "targetDuration": 30,
+    "targetUnit": "days",
+    "agingPercent": 75,
+    "stalePercent": 100
+  },
+  "defaultSize": {
+    "w": 480,
+    "h": 520
+  },
+  "defaultStyle": {
+    "padding": 16,
+    "backgroundColor": "rgba(0, 0, 0, 0.35)",
+    "fontFamily": "jost"
+  },
+  "exports": {
+    "component": "default"
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "title": "Header title",
+        "default": "Maintenance"
+      },
+      "items": {
+        "type": "string",
+        "title": "Items",
+        "description": "One item per line: Description|YYYY-MM-DD. Optional group headers start with #. Optional per-item target as third field (e.g. 14d or 48h).",
+        "default": "",
+        "ui:widget": "textarea"
+      },
+      "targetDuration": {
+        "type": "number",
+        "title": "Target duration",
+        "description": "Expected interval between completions (used when an item has no per-item target).",
+        "default": 30,
+        "minimum": 1,
+        "maximum": 3650
+      },
+      "targetUnit": {
+        "type": "string",
+        "title": "Target unit",
+        "enum": ["days", "hours"],
+        "default": "days"
+      },
+      "agingPercent": {
+        "type": "integer",
+        "title": "Aging starts at % of target",
+        "description": "Row turns yellow when elapsed time reaches this percent of the target duration.",
+        "default": 75,
+        "minimum": 1,
+        "maximum": 200
+      },
+      "stalePercent": {
+        "type": "integer",
+        "title": "Stale starts at % of target",
+        "description": "Row turns red when elapsed time reaches this percent of the target duration.",
+        "default": 100,
+        "minimum": 1,
+        "maximum": 500
+      }
+    }
+  }
+}
