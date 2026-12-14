@@ -4,10 +4,10 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.8';
+const VERSION = '1.0.9';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
-const HELPER_URL = 'http://127.0.0.1:4001/maintenance/overrides';
+const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
 
 interface Item {
   key: string;
@@ -200,7 +200,6 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     color100Hex = '#7f1d1d',
     color100Opacity = 0.75,
     showDaysSince = false,
-    helperToken = '7bebd6878979e49fe8b46f98da5f28398cfe9cdb31838cb8',
   } = config;
 
   const [now, setNow] = useState(() => new Date());
@@ -247,15 +246,38 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   }, [itemsRaw, targetDuration, targetUnit, overrides]);
 
 
-  const exportOverrides = async (map: Record<string, string>) => {
-    if (!pluginFetch || !helperToken) return;
+  const backupToTickTick = async (map: Record<string, string>) => {
+    if (!pluginFetch) return;
     try {
-      await pluginFetch('maintenance', {
-        url: HELPER_URL,
+      const content = JSON.stringify(map, null, 2);
+      const title = 'Maintenance overrides';
+      let taskId = null;
+      try { taskId = localStorage.getItem(NOTE_TASK_KEY); } catch {}
+
+      if (taskId) {
+        const res = await pluginFetch('ticktick', {
+          url: `https://api.ticktick.com/open/v1/task/${encodeURIComponent(taskId)}`,
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+          payload: JSON.stringify({ id: taskId, title, content }),
+        });
+        if (res && res.ok) return;
+      }
+
+      const res = await pluginFetch('ticktick', {
+        url: 'https://api.ticktick.com/open/v1/task',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        payload: JSON.stringify({ token: helperToken, overrides: map }),
+        secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+        payload: JSON.stringify({ title, content }),
       });
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data && data.id) {
+          try { localStorage.setItem(NOTE_TASK_KEY, data.id); } catch {}
+        }
+      }
     } catch {}
   };
 
@@ -266,7 +288,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     else delete next[key];
     setOverrides(next);
     writeOverrides(next);
-    exportOverrides(next);
+    backupToTickTick(next);
     const updated = new Date();
     setLastUpdated(updated);
     writeLastUpdated(updated);
@@ -291,7 +313,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     else delete next[undo.key];
     setOverrides(next);
     writeOverrides(next);
-    exportOverrides(next);
+    backupToTickTick(next);
     const updated = new Date();
     setLastUpdated(updated);
     writeLastUpdated(updated);

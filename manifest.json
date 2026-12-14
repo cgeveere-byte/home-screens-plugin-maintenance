@@ -1,8 +1,8 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.8",
-  "description": "Ordered maintenance items with row color interpolated between a 0% and 100% color based on age relative to the target duration.",
+  "version": "1.0.9",
+  "description": "Ordered maintenance items with row color interpolated between 0% and 100% colors. Overrides are backed up to a TickTick note.",
   "author": "cgeveere-byte",
   "license": "MIT",
   "minAppVersion": "1.7.1",
@@ -21,8 +21,7 @@
     "showDaysSince": false,
     "colorMidHex": "#f59e0b",
     "colorMidOpacity": 0,
-    "colorMidAt": 50,
-    "helperToken": "7bebd6878979e49fe8b46f98da5f28398cfe9cdb31838cb8"
+    "colorMidAt": 50
   },
   "defaultSize": {
     "w": 480,
@@ -140,13 +139,7 @@
         "type": "boolean",
         "title": "Show days/hours since instead of date",
         "default": false
-      },
-      "helperToken": {
-        "type": "string",
-        "title": "Helper token",
-        "description": "Token for the local ticktick-helper service (same as habits).",
-        "default": "7bebd6878979e49fe8b46f98da5f28398cfe9cdb31838cb8"
       }
     }
   }
-}
+}\n
