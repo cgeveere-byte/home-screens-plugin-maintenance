@@ -2,12 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Undo2 } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
-const VERSION = '1.0.4';
-const CACHE_KEY = 'hs-maintenance-v1';
+const VERSION = '1.0.5';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
-
-type Status = 'fresh' | 'aging' | 'stale';
 
 interface Item {
   key: string;
@@ -70,41 +67,6 @@ function parseItems(raw: string, globalDuration: number, globalUnit: string): It
   return items;
 }
 
-function thresholdMs(
-  mode: string,
-  percent: number,
-  absolute: number,
-  absUnit: string,
-  targetMs: number | null,
-): number {
-  if (mode === 'absolute' && absolute > 0) {
-    return absUnit === 'hours' ? absolute * 3600000 : absolute * 86400000;
-  }
-  if (!targetMs || targetMs <= 0) return Infinity;
-  return targetMs * (Math.max(0, percent) / 100);
-}
-
-function statusFor(
-  item: Item,
-  agingMode: string,
-  agingPercent: number,
-  agingAbsolute: number,
-  agingAbsoluteUnit: string,
-  staleMode: string,
-  stalePercent: number,
-  staleAbsolute: number,
-  staleAbsoluteUnit: string,
-  now: Date,
-): Status {
-  if (!item.lastCompleted) return 'fresh';
-  const elapsed = now.getTime() - item.lastCompleted.getTime();
-  const agingAt = thresholdMs(agingMode, agingPercent, agingAbsolute, agingAbsoluteUnit, item.targetMs);
-  const staleAt = thresholdMs(staleMode, stalePercent, staleAbsolute, staleAbsoluteUnit, item.targetMs);
-  if (elapsed >= staleAt) return 'stale';
-  if (elapsed >= agingAt) return 'aging';
-  return 'fresh';
-}
-
 function formatDate(d: Date | null): string {
   if (!d) return '\u2014';
   const y = d.getFullYear();
@@ -130,27 +92,57 @@ function formatTime(d: Date): string {
   return `${hh}:${mm}`;
 }
 
-function isLightText(color: string): boolean {
-  const raw = String(color || '').trim();
-  const hex = raw.replace('#', '');
-  const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
-    return !raw || raw.toLowerCase().includes('fff') || raw.toLowerCase().includes('white');
+type RGBA = { r: number; g: number; b: number; a: number };
+
+function parseColor(input: string): RGBA {
+  const s = String(input || '').trim().toLowerCase();
+  if (!s || s === 'transparent' || s === 'none') return { r: 0, g: 0, b: 0, a: 0 };
+
+  const hex = s.replace('#', '');
+  if (/^[0-9a-f]{3}$/.test(hex) || /^[0-9a-f]{6}$/.test(hex) || /^[0-9a-f]{8}$/.test(hex)) {
+    const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+    const a = full.length === 8 ? parseInt(full.slice(6, 8), 16) / 255 : 1;
+    return { r, g, b, a };
   }
-  const r = parseInt(full.slice(0, 2), 16);
-  const g = parseInt(full.slice(2, 4), 16);
-  const b = parseInt(full.slice(4, 6), 16);
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 160;
+
+  const m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)/);
+  if (m) {
+    return {
+      r: Math.min(255, Math.max(0, Number(m[1]))),
+      g: Math.min(255, Math.max(0, Number(m[2]))),
+      b: Math.min(255, Math.max(0, Number(m[3]))),
+      a: m[4] != null ? Math.min(1, Math.max(0, Number(m[4]))) : 1,
+    };
+  }
+
+  return { r: 0, g: 0, b: 0, a: 0 };
 }
 
-function rowColors(status: Status, lightText: boolean) {
-  if (status === 'fresh') return {};
-  if (lightText) {
-    if (status === 'aging') return { background: '#92400e', color: '#fef3c7' };
-    return { background: '#7f1d1d', color: '#fecaca' };
-  }
-  if (status === 'aging') return { background: '#fef08a', color: '#713f12' };
-  return { background: '#fecaca', color: '#7f1d1d' };
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+function mixColor(c0: string, c100: string, t: number): string {
+  const a = parseColor(c0);
+  const b = parseColor(c100);
+  const tt = Math.min(1, Math.max(0, t));
+  const r = Math.round(lerp(a.r, b.r, tt));
+  const g = Math.round(lerp(a.g, b.g, tt));
+  const bl = Math.round(lerp(a.b, b.b, tt));
+  const alpha = lerp(a.a, b.a, tt);
+  if (alpha <= 0.001) return 'transparent';
+  if (alpha >= 0.999) return `rgb(${r}, ${g}, ${bl})`;
+  return `rgba(${r}, ${g}, ${bl}, ${alpha.toFixed(3)})`;
+}
+
+function agePercent(item: Item, now: Date): number {
+  if (!item.lastCompleted || !item.targetMs || item.targetMs <= 0) return 0;
+  const elapsed = now.getTime() - item.lastCompleted.getTime();
+  if (elapsed <= 0) return 0;
+  return Math.min(1, elapsed / item.targetMs);
 }
 
 function readOverrides(): Record<string, string> {
@@ -189,14 +181,8 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     items: itemsRaw = '',
     targetDuration = 30,
     targetUnit = 'days',
-    agingMode = 'percent',
-    agingPercent = 75,
-    agingAbsolute = 20,
-    agingAbsoluteUnit = 'days',
-    staleMode = 'percent',
-    stalePercent = 100,
-    staleAbsolute = 30,
-    staleAbsoluteUnit = 'days',
+    color0 = 'transparent',
+    color100 = 'rgba(127, 29, 29, 0.75)',
     showDaysSince = false,
   } = config;
 
@@ -209,11 +195,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   const [editHours, setEditHours] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 30000);
+    const id = setInterval(() => setNow(new Date()), 60 * 60 * 1000);
     return () => clearInterval(id);
   }, []);
 
-  // Auto-clear undo after 5 minutes
   useEffect(() => {
     if (!undo) return;
     const remaining = 5 * 60 * 1000 - (Date.now() - undo.at);
@@ -281,7 +266,6 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     setUndo(null);
   };
 
-  const lightText = isLightText(style.textColor || '');
   const frame = hostFrameStyle(style);
 
   return (
@@ -308,13 +292,8 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35em' }}>
             {items.map((item, idx) => {
-              const status = statusFor(
-                item,
-                agingMode, Number(agingPercent) || 75, Number(agingAbsolute) || 0, agingAbsoluteUnit,
-                staleMode, Number(stalePercent) || 100, Number(staleAbsolute) || 0, staleAbsoluteUnit,
-                now,
-              );
-              const colors = rowColors(status, lightText);
+              const pct = agePercent(item, now);
+              const background = mixColor(color0, color100, pct);
               const prevGroup = idx > 0 ? items[idx - 1].group : null;
               const showGroup = item.group && item.group !== prevGroup;
               const isEditing = editingKey === item.key;
@@ -335,14 +314,14 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                       borderRadius: '0.35em',
                       fontSize: '0.95em',
                       lineHeight: 1.25,
-                      ...colors,
+                      background,
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {item.description}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4em', flexShrink: 0 }}>
-                      <span style={{ fontVariantNumeric: 'tabular-nums', opacity: status === 'fresh' ? 0.75 : 1 }}>
+                      <span style={{ fontVariantNumeric: 'tabular-nums', opacity: pct < 0.15 ? 0.75 : 1 }}>
                         {showDaysSince ? formatSince(item.lastCompleted, now) : formatDate(item.lastCompleted)}
                       </span>
                       <button
