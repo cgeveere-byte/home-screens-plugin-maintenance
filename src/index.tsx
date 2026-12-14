@@ -4,10 +4,11 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.9';
+const VERSION = '1.0.10';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
+const NOTES_PROJECT_KEY = 'hs-maintenance-notes-project-id';
 
 interface Item {
   key: string;
@@ -246,21 +247,72 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   }, [itemsRaw, targetDuration, targetUnit, overrides]);
 
 
+  const findNotesProject = async (): Promise<string | null> => {
+    try {
+      const cached = localStorage.getItem(NOTES_PROJECT_KEY);
+      if (cached) return cached;
+    } catch {}
+    if (!pluginFetch) return null;
+    try {
+      const res = await pluginFetch('ticktick', {
+        url: 'https://api.ticktick.com/open/v1/project',
+        secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+      });
+      if (!res || !res.ok) return null;
+      const projects = await res.json();
+      const notes = (Array.isArray(projects) ? projects : []).find(
+        (p: any) => String(p.name || '').trim().toLowerCase() === 'notes'
+      );
+      if (notes && notes.id) {
+        try { localStorage.setItem(NOTES_PROJECT_KEY, notes.id); } catch {}
+        return notes.id;
+      }
+    } catch {}
+    return null;
+  };
+
+  const formatOverrides = (map: Record<string, string>): string => {
+    const lines: string[] = [];
+    const now = new Date();
+    lines.push(`Updated ${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`);
+    lines.push('');
+    const byGroup: Record<string, { desc: string; date: string }[]> = {};
+    for (const [key, iso] of Object.entries(map)) {
+      const [group, desc] = key.split('\0');
+      const d = new Date(iso);
+      const dateStr = isNaN(d.getTime()) ? iso : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const g = group || '(ungrouped)';
+      if (!byGroup[g]) byGroup[g] = [];
+      byGroup[g].push({ desc: desc || key, date: dateStr });
+    }
+    for (const [group, items] of Object.entries(byGroup)) {
+      if (group !== '(ungrouped)') lines.push(`# ${group}`);
+      for (const it of items) lines.push(`${it.desc} — ${it.date}`);
+      lines.push('');
+    }
+    return lines.join('\n').trim();
+  };
+
   const backupToTickTick = async (map: Record<string, string>) => {
     if (!pluginFetch) return;
     try {
-      const content = JSON.stringify(map, null, 2);
+      const content = formatOverrides(map);
       const title = 'Maintenance overrides';
+      const projectId = await findNotesProject();
       let taskId = null;
       try { taskId = localStorage.getItem(NOTE_TASK_KEY); } catch {}
 
+      const body: any = { title, content };
+      if (projectId) body.projectId = projectId;
+
       if (taskId) {
+        body.id = taskId;
         const res = await pluginFetch('ticktick', {
           url: `https://api.ticktick.com/open/v1/task/${encodeURIComponent(taskId)}`,
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
-          payload: JSON.stringify({ id: taskId, title, content }),
+          payload: JSON.stringify(body),
         });
         if (res && res.ok) return;
       }
@@ -270,7 +322,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
-        payload: JSON.stringify({ title, content }),
+        payload: JSON.stringify(body),
       });
       if (res && res.ok) {
         const data = await res.json();
