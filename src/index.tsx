@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.26';
+const VERSION = '1.0.27';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -237,7 +237,7 @@ function agePercent(item: Item, now: Date): number {
   if (!item.lastCompleted || !item.targetMs || item.targetMs <= 0) return 0;
   const elapsed = now.getTime() - item.lastCompleted.getTime();
   if (elapsed <= 0) return 0;
-  return Math.min(1, elapsed / item.targetMs);
+  return elapsed / item.targetMs;
 }
 
 function readOverrides(): Record<string, string> {
@@ -578,6 +578,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35em' }}>
             {items.map((item, idx) => {
               const pct = agePercent(item, now);
+              const colorT = Math.min(1, pct);
               let background;
               if (!item.lastCompleted) {
                 background = hexWithOpacity(colorNoneHex, Number(colorNoneOpacity));
@@ -588,13 +589,13 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                 if (midOp > 0.001) {
                   const midAt = Math.min(0.99, Math.max(0.01, (Number(colorMidAt) || 50) / 100));
                   const cMid = hexWithOpacity(colorMidHex, midOp);
-                  if (pct <= midAt) {
-                    background = mixColor(c0, cMid, pct / midAt);
+                  if (colorT <= midAt) {
+                    background = mixColor(c0, cMid, colorT / midAt);
                   } else {
-                    background = mixColor(cMid, c100, (pct - midAt) / (1 - midAt));
+                    background = mixColor(cMid, c100, (colorT - midAt) / (1 - midAt));
                   }
                 } else {
-                  background = mixColor(c0, c100, pct);
+                  background = mixColor(c0, c100, colorT);
                 }
               }
               const prevGroup = idx > 0 ? items[idx - 1].group : null;
@@ -643,7 +644,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                         );
                       })()}
                       {showPercent && (
-                        <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: '2.4em', textAlign: 'right', opacity: 0.9 }}>
+                        <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: '3em', textAlign: 'right', opacity: 0.9 }}>
                           {Math.round(pct * 100)}%
                         </span>
                       )}
