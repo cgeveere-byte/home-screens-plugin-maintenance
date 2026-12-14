@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.33';
+const VERSION = '1.0.35';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -689,7 +689,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   };
 
   const markToday = (item: Item) => {
-    applyOverride(item.key, new Date(), item.description);
+    const completedToday = item.lastCompleted &&
+      item.lastCompleted.toDateString() === new Date().toDateString();
+    // Toggle today only. Clearing falls back to the configured past date (or none).
+    applyOverride(item.key, completedToday ? null : new Date(), item.description);
   };
 
   const applyEdit = (item: Item) => {
