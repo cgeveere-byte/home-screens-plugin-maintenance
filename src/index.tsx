@@ -4,7 +4,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.5';
+const VERSION = '1.0.8';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
 const HELPER_URL = 'http://127.0.0.1:4001/maintenance/overrides';
@@ -128,6 +128,14 @@ function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
 
+function hexWithOpacity(hex: string, opacity: number): string {
+  const c = parseColor(hex);
+  const a = Math.min(1, Math.max(0, Number(opacity) || 0));
+  if (a <= 0.001) return 'transparent';
+  if (a >= 0.999) return `rgb(${c.r}, ${c.g}, ${c.b})`;
+  return `rgba(${c.r}, ${c.g}, ${c.b}, ${a.toFixed(3)})`;
+}
+
 function mixColor(c0: string, c100: string, t: number): string {
   const a = parseColor(c0);
   const b = parseColor(c100);
@@ -184,9 +192,15 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     items: itemsRaw = '',
     targetDuration = 30,
     targetUnit = 'days',
-    color0 = 'transparent',
-    color100 = 'rgba(127, 29, 29, 0.75)',
+    color0Hex = '#ffffff',
+    color0Opacity = 0,
+    colorMidHex = '#f59e0b',
+    colorMidOpacity = 0,
+    colorMidAt = 50,
+    color100Hex = '#7f1d1d',
+    color100Opacity = 0.75,
     showDaysSince = false,
+    helperToken = '7bebd6878979e49fe8b46f98da5f28398cfe9cdb31838cb8',
   } = config;
 
   const [now, setNow] = useState(() => new Date());
@@ -311,7 +325,21 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35em' }}>
             {items.map((item, idx) => {
               const pct = agePercent(item, now);
-              const background = mixColor(color0, color100, pct);
+              const c0 = hexWithOpacity(color0Hex, Number(color0Opacity));
+              const c100 = hexWithOpacity(color100Hex, Number(color100Opacity));
+              const midOp = Number(colorMidOpacity) || 0;
+              let background;
+              if (midOp > 0.001) {
+                const midAt = Math.min(0.99, Math.max(0.01, (Number(colorMidAt) || 50) / 100));
+                const cMid = hexWithOpacity(colorMidHex, midOp);
+                if (pct <= midAt) {
+                  background = mixColor(c0, cMid, pct / midAt);
+                } else {
+                  background = mixColor(cMid, c100, (pct - midAt) / (1 - midAt));
+                }
+              } else {
+                background = mixColor(c0, c100, pct);
+              }
               const prevGroup = idx > 0 ? items[idx - 1].group : null;
               const showGroup = item.group && item.group !== prevGroup;
               const isEditing = editingKey === item.key;
