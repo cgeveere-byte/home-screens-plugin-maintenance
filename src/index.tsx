@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.16';
+const VERSION = '1.0.17';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -548,13 +548,13 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                           <button
                             onClick={() => markToday(item)}
                             title="Mark done today"
-                            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0.1em', display: 'flex', opacity: 0.85 }}
+                            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, flexShrink: 0, opacity: 0.85 }}
                           >
                             <Icon size={22} strokeWidth={2.2} />
                           </button>
                         );
                       })()}
-                      <span style={{ fontVariantNumeric: 'tabular-nums', opacity: pct < 0.15 ? 0.75 : 1 }}>
+                      <span style={{ fontVariantNumeric: 'tabular-nums', opacity: pct < 0.15 ? 0.75 : 1, minWidth: showDaysSince ? '2.6em' : '5.6em', textAlign: 'right' }}>
                         {showDaysSince ? formatSince(item.lastCompleted, now) : formatDate(item.lastCompleted)}
                       </span>
                       <button
