@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.38';
+const VERSION = '1.0.39';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -261,7 +261,7 @@ function formatDate(d: Date | null): string {
 }
 
 function formatSince(d: Date | null, now: Date): string {
-  if (!d) return '\u2014';
+  if (!d) return '_d';
   const diff = now.getTime() - d.getTime();
   if (diff < 3600000) return 'now';
   if (diff < 0) return 'now';
