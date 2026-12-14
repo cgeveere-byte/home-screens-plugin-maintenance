@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.29';
+const VERSION = '1.0.30';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -180,21 +180,37 @@ function parseIconList(raw: string): { path: string; color: string | null }[] {
 function recolorSvg(svgText: string, color: string): string {
   if (!svgText || !color) return svgText;
   let s = svgText;
-  // Strip existing fill/stroke attributes (keep none and opacity-related)
-  s = s.replace(/\s(fill|stroke)="(?!none\b)[^"]*"/gi, '');
-  s = s.replace(/\s(fill|stroke)='(?!none\b)[^']*'/gi, '');
-  // Strip fill/stroke from style attributes
+
+  // Rewrite style="..." so fill/stroke colors become the override, but
+  // leave "none", opacity, and other properties untouched.
   s = s.replace(/style="([^"]*)"/gi, (_m, styles) => {
-    const cleaned = String(styles)
-      .replace(/(?:^|;)\s*(fill|stroke)\s*:[^;]*/gi, '')
-      .replace(/^\s*;+|;+\s*$/g, '')
-      .trim();
-    return cleaned ? `style="${cleaned}"` : '';
+    const parts = String(styles)
+      .split(';')
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((decl) => {
+        const m = decl.match(/^(fill|stroke)\s*:\s*(.+)$/i);
+        if (m) {
+          const prop = m[1].toLowerCase();
+          const val = m[2].trim().toLowerCase();
+          if (val === 'none' || val === 'transparent') return decl;
+          return `${prop}:${color}`;
+        }
+        return decl;
+      });
+    return parts.length ? `style="${parts.join(';')}"` : '';
   });
-  // Force the color on the root <svg>
+
+  // Also rewrite presentation attributes (fill="..." / stroke="...") when not none
+  s = s.replace(/\s(fill|stroke)="(?!none\b|transparent\b)[^"]*"/gi, (_m, prop) => ` ${prop}="${color}"`);
+  s = s.replace(/\s(fill|stroke)='(?!none\b|transparent\b)[^']*'/gi, (_m, prop) => ` ${prop}='${color}'`);
+
+  // Ensure the root <svg> also carries the color as a fallback
   s = s.replace(/<svg\b([^>]*)>/i, (_m, attrs) => {
+    if (/\bfill=/.test(attrs)) return `<svg${attrs}>`;
     return `<svg${attrs} fill="${color}" stroke="${color}">`;
   });
+
   return s;
 }
 
