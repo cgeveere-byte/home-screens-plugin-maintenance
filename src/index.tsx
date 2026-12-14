@@ -4,7 +4,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.13';
+const VERSION = '1.0.14';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -212,12 +212,12 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   const [editHours, setEditHours] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60 * 60 * 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
     pullFromTickTick();
+    const id = setInterval(() => {
+      setNow(new Date());
+      pullFromTickTick();
+    }, 60 * 60 * 1000);
+    return () => clearInterval(id);
   }, []);
 
   useEffect(() => {
