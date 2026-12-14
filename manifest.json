@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.22",
+  "version": "1.0.23",
   "description": "Ordered maintenance items with gradient row colors. Optional PNG/SVG icons next to (or instead of) item names. Two-way sync with TickTick Notes.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -62,7 +62,7 @@
       "icons": {
         "type": "string",
         "title": "Item icons",
-        "description": "One path or URL per line, in the same order as the Items list (group headers are skipped). Relative paths are served from the plugin icons/ folder via /api/plugins/asset/maintenance/. Full /api/backgrounds/serve?file=... URLs also work. Empty lines are ignored.",
+        "description": "One path or URL per line, in the same order as the Items list (group headers are skipped). Relative paths are served from the plugin icons/ folder via /api/plugins/asset/maintenance/. Full /api/backgrounds/serve?file=... URLs and data: URLs (including data:image/svg+xml;...) also work. Empty lines are ignored.",
         "default": "",
         "ui:widget": "textarea"
       },

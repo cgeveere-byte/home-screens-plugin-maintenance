@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.22';
+const VERSION = '1.0.23';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -277,6 +277,11 @@ function ItemIcon({ raw }: { raw: string }) {
   React.useEffect(() => {
     if (!url) { setSrc(null); return; }
     setSrc(url);
+
+    // Data URLs (including data:image/svg+xml;...) are used as-is.
+    if (url.startsWith('data:')) return;
+
+    // For remote/asset SVGs, retype so the browser treats them as image/svg+xml.
     if (!url.toLowerCase().includes('.svg')) return;
     let revoked: string | null = null;
     let cancelled = false;
