@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.18",
+  "version": "1.0.19",
   "description": "Ordered maintenance items with gradient row colors. Optional PNG/SVG icons next to (or instead of) item names. Two-way sync with TickTick Notes.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -145,7 +145,7 @@
       "icons": {
         "type": "string",
         "title": "Item icons",
-        "description": "One per line: Description|path-or-url. Place PNG/SVG files in the plugin folder (e.g. icons/filter.png) or use a full URL. Matches by description.",
+        "description": "One per line: Description|filename. Drop PNG/SVG in the plugin icons/ folder. Relative paths are served via /api/plugins/asset/maintenance/. Spaces are fine.",
         "default": "",
         "ui:widget": "textarea"
       },

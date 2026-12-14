@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.18';
+const VERSION = '1.0.19';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -73,6 +73,17 @@ interface Item {
 
 function itemKey(group: string, description: string) {
   return `${group}\0${description}`;
+}
+
+
+function resolveAsset(raw: string | null): string | null {
+  if (!raw) return null;
+  const s = raw.trim();
+  if (!s) return null;
+  if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('data:') || s.startsWith('/api/')) return s;
+  const path = s.replace(/^\/+/, '');
+  const encoded = path.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+  return `/api/plugins/asset/maintenance/${encoded}`;
 }
 
 function parseItems(raw: string, globalDuration: number, globalUnit: string, iconMap: Record<string, string>): Item[] {
@@ -563,7 +574,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.45em', overflow: 'hidden' }}>
                       {item.image && (
                         <img
-                          src={item.image}
+                          src={resolveAsset(item.image) || undefined}
                           alt=""
                           style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0 }}
                         />
