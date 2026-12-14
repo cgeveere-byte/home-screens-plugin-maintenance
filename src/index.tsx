@@ -523,9 +523,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         return null;
       }
       const projects = await res.json();
-      const notes = (Array.isArray(projects) ? projects : []).find(
-        (p: any) => String(p.name || '').trim().toLowerCase() === 'notes'
-      );
+      const notes = (Array.isArray(projects) ? projects : []).find((p: any) => {
+        const name = String(p.name || '').trim().toLowerCase().replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim();
+        return name === 'notes';
+      });
       if (notes && notes.id) {
         try { localStorage.setItem(NOTES_PROJECT_KEY, notes.id); } catch {}
         setSyncStatus('');
