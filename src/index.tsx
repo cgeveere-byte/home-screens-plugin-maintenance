@@ -4,7 +4,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.14';
+const VERSION = '1.0.15';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -82,9 +82,9 @@ function formatDate(d: Date | null): string {
 function formatSince(d: Date | null, now: Date): string {
   if (!d) return '\u2014';
   const diff = now.getTime() - d.getTime();
-  if (diff < 0) return 'future';
+  if (diff < 3600000) return 'now';
+  if (diff < 0) return 'now';
   const hours = Math.floor(diff / 3600000);
-  if (hours < 1) return 'now';
   if (hours < 24) return `${hours}h`;
   const days = Math.floor(diff / 86400000);
   return `${days}d`;
@@ -206,7 +206,8 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   const [now, setNow] = useState(() => new Date());
   const [overrides, setOverrides] = useState<Record<string, string>>(() => readOverrides());
   const [lastBackup, setLastBackup] = useState<Date | null>(() => readLastBackup());
-  const [undo, setUndo] = useState<{ key: string; prev: string | null; at: number; label: string } | null>(null);
+  const [undoStack, setUndoStack] = useState<{ key: string; prev: string | null; at: number }[]>([]);
+  const backupTimer = React.useRef<number | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editDays, setEditDays] = useState(0);
   const [editHours, setEditHours] = useState(0);
@@ -221,15 +222,13 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   }, []);
 
   useEffect(() => {
-    if (!undo) return;
-    const remaining = 5 * 60 * 1000 - (Date.now() - undo.at);
-    if (remaining <= 0) {
-      setUndo(null);
-      return;
-    }
-    const t = setTimeout(() => setUndo(null), remaining);
-    return () => clearTimeout(t);
-  }, [undo]);
+    if (undoStack.length === 0) return;
+    const t = setInterval(() => {
+      const cutoff = Date.now() - 5 * 60 * 1000;
+      setUndoStack((s) => s.filter((u) => u.at > cutoff));
+    }, 15000);
+    return () => clearInterval(t);
+  }, [undoStack.length]);
 
   const items = useMemo(() => {
     const base = parseItems(itemsRaw, Number(targetDuration) || 0, String(targetUnit));
@@ -400,8 +399,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     else delete next[key];
     setOverrides(next);
     writeOverrides(next);
-    backupToTickTick(next);
-    setUndo({ key, prev, at: Date.now(), label });
+    setNow(new Date());
+    if (backupTimer.current) clearTimeout(backupTimer.current);
+    backupTimer.current = window.setTimeout(() => backupToTickTick(next), 60 * 1000);
+    setUndoStack((s) => [{ key, prev, at: Date.now() }, ...s].slice(0, 5));
   };
 
   const markToday = (item: Item) => {
@@ -416,14 +417,19 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   };
 
   const doUndo = () => {
-    if (!undo) return;
-    const next = { ...overrides };
-    if (undo.prev) next[undo.key] = undo.prev;
-    else delete next[undo.key];
-    setOverrides(next);
-    writeOverrides(next);
-    backupToTickTick(next);
-    setUndo(null);
+    setUndoStack((s) => {
+      if (s.length === 0) return s;
+      const [top, ...rest] = s;
+      const next = { ...overrides };
+      if (top.prev) next[top.key] = top.prev;
+      else delete next[top.key];
+      setOverrides(next);
+      writeOverrides(next);
+      setNow(new Date());
+      if (backupTimer.current) clearTimeout(backupTimer.current);
+      backupTimer.current = window.setTimeout(() => backupToTickTick(next), 60 * 1000);
+      return rest;
+    });
   };
 
   const frame = hostFrameStyle(style);
@@ -492,7 +498,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                             title="Mark done today"
                             style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0.1em', display: 'flex', opacity: 0.85 }}
                           >
-                            <Icon size={16} strokeWidth={2.2} />
+                            <Icon size={22} strokeWidth={2.2} />
                           </button>
                         );
                       })()}
@@ -550,7 +556,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4, fontSize: '10px', lineHeight: 1.2, opacity: 0.4, flexShrink: 0, userSelect: 'none' }}>
         <span style={{ pointerEvents: 'none' }}>v{VERSION}</span>
         <span style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-          {undo && (
+          {undoStack.length > 0 && (
             <button
               onClick={doUndo}
               title="Undo"
