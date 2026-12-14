@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Undo2 } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const CACHE_KEY = 'hs-maintenance-v1';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
@@ -400,7 +400,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         )}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5em', fontSize: '0.65em', opacity: 0.55, flexShrink: 0, letterSpacing: '0.02em' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4, fontSize: '10px', lineHeight: 1.2, opacity: 0.4, flexShrink: 0, pointerEvents: 'none', userSelect: 'none' }}>
         <span>v{VERSION}</span>
         <span>updated {formatTime(lastUpdated)}</span>
       </div>
