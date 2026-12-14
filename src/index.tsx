@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.35';
+const VERSION = '1.0.36';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -787,7 +787,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4em', flexShrink: 0 }}>
                       {(() => {
                         const recent = item.lastCompleted && (now.getTime() - item.lastCompleted.getTime()) < 86400000;
-                        const Icon = pct >= 0.5 ? Square : (recent ? BadgeCheck : SquareCheck);
+                        const Icon = !item.lastCompleted ? Square : (pct >= 0.5 ? Square : (recent ? BadgeCheck : SquareCheck));
                         return (
                           <button
                             onClick={() => markToday(item)}
