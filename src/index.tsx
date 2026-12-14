@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Undo2 } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const CACHE_KEY = 'hs-maintenance-v1';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
