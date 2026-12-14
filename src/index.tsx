@@ -42,6 +42,16 @@ const HardDriveUpload = (p: any) => (
   </Icon>
 );
 
+const HardDriveDownload = (p: any) => (
+  <Icon {...p}>
+    <path d="M12 2v8" />
+    <path d="m16 6-4 4-4-4" />
+    <rect x="2" y="14" width="20" height="8" rx="2" />
+    <path d="M6 18h.01" />
+    <path d="M10 18h.01" />
+  </Icon>
+);
+
 const SquareCheck = (p: any) => (
   <Icon {...p}>
     <rect width="18" height="18" x="3" y="3" rx="2" />
@@ -66,7 +76,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.39';
+const VERSION = '1.0.40';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -874,7 +884,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4, fontSize: '10px', lineHeight: 1.2, opacity: 0.4, flexShrink: 0, userSelect: 'none' }}>
         <span style={{ pointerEvents: 'none' }}>v{VERSION}</span>
-        <span style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+        <span style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 8 }}>
           {undoStack.length > 0 && (
             <button
               onClick={doUndo}
@@ -884,6 +894,13 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
               <Undo2 size={14} />
             </button>
           )}
+          <button
+            onClick={() => pullFromTickTick()}
+            title="Pull from TickTick"
+            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0.1em', display: 'flex', opacity: 0.9 }}
+          >
+            <HardDriveDownload size={14} />
+          </button>
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, pointerEvents: 'none' }}>
           <HardDriveUpload size={12} />
