@@ -1,8 +1,8 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.4",
-  "description": "Ordered maintenance items with Fresh / Aging / Stale conditional formatting based on a customizable target duration.",
+  "version": "1.0.5",
+  "description": "Ordered maintenance items with row color interpolated between a 0% and 100% color based on age relative to the target duration.",
   "author": "cgeveere-byte",
   "license": "MIT",
   "minAppVersion": "1.7.1",
@@ -14,14 +14,8 @@
     "items": "# HVAC\nChange filter|2026-10-01\nClean vents|2026-06-15\n# Plumbing\nCheck under sink|2026-11-20\nFlush water heater|2025-12-01",
     "targetDuration": 30,
     "targetUnit": "days",
-    "agingMode": "percent",
-    "agingPercent": 75,
-    "agingAbsolute": 20,
-    "agingAbsoluteUnit": "days",
-    "staleMode": "percent",
-    "stalePercent": 100,
-    "staleAbsolute": 30,
-    "staleAbsoluteUnit": "days",
+    "color0": "transparent",
+    "color100": "rgba(127, 29, 29, 0.75)",
     "showDaysSince": false
   },
   "defaultSize": {
@@ -61,7 +55,7 @@
       "targetDuration": {
         "type": "number",
         "title": "Target duration",
-        "description": "Expected interval between completions (used when an item has no per-item target).",
+        "description": "Expected interval between completions. 100% of this age is the 100% color.",
         "default": 30,
         "minimum": 1,
         "maximum": 3650,
@@ -73,67 +67,17 @@
         "enum": ["days", "hours"],
         "default": "days"
       },
-      "agingMode": {
+      "color0": {
         "type": "string",
-        "title": "Aging threshold mode",
-        "enum": ["percent", "absolute"],
-        "default": "percent"
+        "title": "0% color",
+        "description": "Row background when just completed. Use transparent, rgba(...), or #hex.",
+        "default": "transparent"
       },
-      "agingPercent": {
-        "type": "integer",
-        "title": "Aging starts at % of target",
-        "description": "Used when Aging mode is percent.",
-        "default": 75,
-        "minimum": 1,
-        "maximum": 200,
-        "ui:showWhen": { "field": "agingMode", "equals": "percent" }
-      },
-      "agingAbsolute": {
-        "type": "number",
-        "title": "Aging starts after",
-        "description": "Absolute elapsed time. Used when Aging mode is absolute.",
-        "default": 20,
-        "minimum": 0,
-        "ui:showWhen": { "field": "agingMode", "equals": "absolute" },
-        "ui:widget": "text"
-      },
-      "agingAbsoluteUnit": {
+      "color100": {
         "type": "string",
-        "title": "Aging absolute unit",
-        "enum": ["days", "hours"],
-        "default": "days",
-        "ui:showWhen": { "field": "agingMode", "equals": "absolute" }
-      },
-      "staleMode": {
-        "type": "string",
-        "title": "Stale threshold mode",
-        "enum": ["percent", "absolute"],
-        "default": "percent"
-      },
-      "stalePercent": {
-        "type": "integer",
-        "title": "Stale starts at % of target",
-        "description": "Used when Stale mode is percent.",
-        "default": 100,
-        "minimum": 1,
-        "maximum": 500,
-        "ui:showWhen": { "field": "staleMode", "equals": "percent" }
-      },
-      "staleAbsolute": {
-        "type": "number",
-        "title": "Stale starts after",
-        "description": "Absolute elapsed time. Used when Stale mode is absolute.",
-        "default": 30,
-        "minimum": 0,
-        "ui:showWhen": { "field": "staleMode", "equals": "absolute" },
-        "ui:widget": "text"
-      },
-      "staleAbsoluteUnit": {
-        "type": "string",
-        "title": "Stale absolute unit",
-        "enum": ["days", "hours"],
-        "default": "days",
-        "ui:showWhen": { "field": "staleMode", "equals": "absolute" }
+        "title": "100% color",
+        "description": "Row background at or beyond the target duration. Use transparent, rgba(...), or #hex.",
+        "default": "rgba(127, 29, 29, 0.75)"
       },
       "showDaysSince": {
         "type": "boolean",
