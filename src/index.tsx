@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.32';
+const VERSION = '1.0.33';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -443,6 +443,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   const [now, setNow] = useState(() => new Date());
   const [overrides, setOverrides] = useState<Record<string, string>>(() => readOverrides());
   const [lastBackup, setLastBackup] = useState<Date | null>(() => readLastBackup());
+  const [syncStatus, setSyncStatus] = useState<string>('');
   const [undoStack, setUndoStack] = useState<{ key: string; prev: string | null; at: number }[]>([]);
   const backupTimer = React.useRef<number | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -508,22 +509,32 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
       const cached = localStorage.getItem(NOTES_PROJECT_KEY);
       if (cached) return cached;
     } catch {}
-    if (!pluginFetch) return null;
+    if (!pluginFetch) {
+      setSyncStatus('no token');
+      return null;
+    }
     try {
       const res = await pluginFetch('ticktick', {
         url: 'https://api.ticktick.com/open/v1/project',
         secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
       });
-      if (!res || !res.ok) return null;
+      if (!res || !res.ok) {
+        setSyncStatus('no token');
+        return null;
+      }
       const projects = await res.json();
       const notes = (Array.isArray(projects) ? projects : []).find(
         (p: any) => String(p.name || '').trim().toLowerCase() === 'notes'
       );
       if (notes && notes.id) {
         try { localStorage.setItem(NOTES_PROJECT_KEY, notes.id); } catch {}
+        setSyncStatus('');
         return notes.id;
       }
-    } catch {}
+      setSyncStatus('no Notes list');
+    } catch {
+      setSyncStatus('sync error');
+    }
     return null;
   };
 
@@ -572,7 +583,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   };
 
   const pullFromTickTick = async () => {
-    if (!pluginFetch) return;
+    if (!pluginFetch) {
+      setSyncStatus('no token');
+      return;
+    }
     try {
       const projectId = await findNotesProject();
       if (!projectId) return;
@@ -580,7 +594,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         url: `https://api.ticktick.com/open/v1/project/${encodeURIComponent(projectId)}/data`,
         secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
       });
-      if (!res || !res.ok) return;
+      if (!res || !res.ok) {
+        setSyncStatus('pull failed');
+        return;
+      }
       const data = await res.json();
       const tasks = data.tasks || data || [];
       const note = (Array.isArray(tasks) ? tasks : []).find(
@@ -592,7 +609,9 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
       if (Object.keys(remote).length === 0) return;
       setOverrides(remote);
       writeOverrides(remote);
-    } catch {}
+    } catch {
+      setSyncStatus('pull failed');
+    }
   };
 
   const recordBackup = () => {
@@ -602,11 +621,15 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   };
 
   const backupToTickTick = async (map: Record<string, string>) => {
-    if (!pluginFetch) return;
+    if (!pluginFetch) {
+      setSyncStatus('no token');
+      return;
+    }
     try {
       const content = formatOverrides(map);
       const title = 'Maintenance overrides';
       const projectId = await findNotesProject();
+      if (!projectId) return;
       let taskId = null;
       try { taskId = localStorage.getItem(NOTE_TASK_KEY); } catch {}
 
@@ -624,6 +647,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         });
         if (res && res.ok) {
           recordBackup();
+          setSyncStatus('');
           return;
         }
       }
@@ -641,8 +665,13 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
           try { localStorage.setItem(NOTE_TASK_KEY, data.id); } catch {}
         }
         recordBackup();
+        setSyncStatus('');
+      } else {
+        setSyncStatus('push failed');
       }
-    } catch {}
+    } catch {
+      setSyncStatus('push failed');
+    }
   };
 
   const applyOverride = (key: string, date: Date | null, label: string) => {
@@ -854,7 +883,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, pointerEvents: 'none' }}>
           <HardDriveUpload size={12} />
-          {lastBackup ? formatTime(lastBackup) : '—'}
+          {syncStatus || (lastBackup ? formatTime(lastBackup) : '—')}
         </span>
       </div>
     </div>
