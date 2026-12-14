@@ -1,8 +1,8 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.9",
-  "description": "Ordered maintenance items with row color interpolated between 0% and 100% colors. Overrides are backed up to a TickTick note.",
+  "version": "1.0.10",
+  "description": "Ordered maintenance items with gradient row colors. Overrides backed up as a human-readable note in the TickTick Notes list.",
   "author": "cgeveere-byte",
   "license": "MIT",
   "minAppVersion": "1.7.1",
@@ -142,4 +142,4 @@
       }
     }
   }
-}\n
+}
