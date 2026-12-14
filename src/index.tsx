@@ -4,7 +4,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.12';
+const VERSION = '1.0.13';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -217,6 +217,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   }, []);
 
   useEffect(() => {
+    pullFromTickTick();
+  }, []);
+
+  useEffect(() => {
     if (!undo) return;
     const remaining = 5 * 60 * 1000 - (Date.now() - undo.at);
     if (remaining <= 0) {
@@ -291,6 +295,52 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
       lines.push('');
     }
     return lines.join('\n').trim();
+  };
+
+  const parseOverrides = (content: string): Record<string, string> => {
+    const map: Record<string, string> = {};
+    let group = '';
+    for (const raw of String(content || '').split('\n')) {
+      const line = raw.trim();
+      if (!line || line.startsWith('Updated ')) continue;
+      if (line.startsWith('#')) {
+        group = line.replace(/^#+\s*/, '').trim();
+        continue;
+      }
+      const m = line.match(/^(.+?)\s*[—–-]\s*(\d{4}-\d{2}-\d{2})\s*$/);
+      if (m) {
+        const desc = m[1].trim();
+        const d = new Date(m[2] + 'T12:00:00');
+        if (!isNaN(d.getTime())) {
+          map[`${group}\0${desc}`] = d.toISOString();
+        }
+      }
+    }
+    return map;
+  };
+
+  const pullFromTickTick = async () => {
+    if (!pluginFetch) return;
+    try {
+      const projectId = await findNotesProject();
+      if (!projectId) return;
+      const res = await pluginFetch('ticktick', {
+        url: `https://api.ticktick.com/open/v1/project/${encodeURIComponent(projectId)}/data`,
+        secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
+      });
+      if (!res || !res.ok) return;
+      const data = await res.json();
+      const tasks = data.tasks || data || [];
+      const note = (Array.isArray(tasks) ? tasks : []).find(
+        (t: any) => String(t.title || '').trim().toLowerCase() === 'maintenance overrides'
+      );
+      if (!note || !note.content) return;
+      try { localStorage.setItem(NOTE_TASK_KEY, note.id); } catch {}
+      const remote = parseOverrides(note.content);
+      if (Object.keys(remote).length === 0) return;
+      setOverrides(remote);
+      writeOverrides(remote);
+    } catch {}
   };
 
   const recordBackup = () => {
@@ -383,18 +433,6 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '0.6em', flexShrink: 0 }}>
         <div style={{ fontSize: '1.35em', fontWeight: 600, letterSpacing: '-0.01em' }}>{title}</div>
       </div>
-
-      {undo && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5em', padding: '0.35em 0.6em', marginBottom: '0.5em', background: 'rgba(59, 130, 246, 0.18)', borderRadius: '0.35em', fontSize: '0.8em' }}>
-          <span>Updated {undo.label}</span>
-          <button
-            onClick={doUndo}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.25em', background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '0.9em', padding: '0.15em 0.4em' }}
-          >
-            <Undo2 size={14} /> Undo
-          </button>
-        </div>
-      )}
 
       <div style={{ flex: 1, overflow: 'auto', containerType: 'inline-size' }}>
         {items.length === 0 ? (
@@ -509,9 +547,20 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4, fontSize: '10px', lineHeight: 1.2, opacity: 0.4, flexShrink: 0, pointerEvents: 'none', userSelect: 'none' }}>
-        <span>v{VERSION}</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4, fontSize: '10px', lineHeight: 1.2, opacity: 0.4, flexShrink: 0, userSelect: 'none' }}>
+        <span style={{ pointerEvents: 'none' }}>v{VERSION}</span>
+        <span style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+          {undo && (
+            <button
+              onClick={doUndo}
+              title="Undo"
+              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0.1em', display: 'flex', opacity: 0.9 }}
+            >
+              <Undo2 size={14} />
+            </button>
+          )}
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, pointerEvents: 'none' }}>
           <HardDriveUpload size={12} />
           {lastBackup ? formatTime(lastBackup) : '—'}
         </span>
