@@ -2,7 +2,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 function Icon({ size = 16, strokeWidth = 2, children, style }: { size?: number; strokeWidth?: number; children: React.ReactNode; style?: React.CSSProperties }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={style}>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ display: 'block', ...style }}
+    >
       {children}
     </svg>
   );
@@ -56,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.27';
+const VERSION = '1.0.28';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -637,9 +647,24 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                           <button
                             onClick={() => markToday(item)}
                             title="Mark done today"
-                            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, flexShrink: 0, opacity: 0.85 }}
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              color: 'inherit',
+                              cursor: 'pointer',
+                              padding: 0,
+                              margin: 0,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: 28,
+                              height: 28,
+                              flexShrink: 0,
+                              opacity: 0.85,
+                              lineHeight: 0,
+                            }}
                           >
-                            <Icon size={22} strokeWidth={2.2} />
+                            <Icon size={22} strokeWidth={2.2} style={{ display: 'block' }} />
                           </button>
                         );
                       })()}
