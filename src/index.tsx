@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.30';
+const VERSION = '1.0.31';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -80,6 +80,7 @@ interface Item {
   targetMs: number | null;
   image: string | null;
   imageColor: string | null;
+  imageStrokeScale: number | null;
 }
 
 function itemKey(group: string, description: string) {
@@ -152,64 +153,79 @@ function parseItems(raw: string, globalDuration: number, globalUnit: string): It
       targetMs,
       image,
       imageColor: null,
+      imageStrokeScale: null,
     });
   }
 
   return items;
 }
 
-function parseIconList(raw: string): { path: string; color: string | null }[] {
+function parseIconList(raw: string): { path: string; color: string | null; strokeScale: number | null }[] {
   return String(raw || '')
     .replace(/\r/g, '')
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'))
     .map((line) => {
-      const idx = line.lastIndexOf('|');
-      if (idx > 0) {
-        const path = line.slice(0, idx).trim();
-        const color = line.slice(idx + 1).trim();
-        if (path && color && (color.startsWith('#') || color.startsWith('rgb') || color.startsWith('hsl'))) {
-          return { path, color };
+      const parts = line.split('|').map((p) => p.trim());
+      const path = parts[0] || '';
+      let color: string | null = null;
+      let strokeScale: number | null = null;
+      for (const p of parts.slice(1)) {
+        if (!p) continue;
+        if (!color && (p.startsWith('#') || p.startsWith('rgb') || p.startsWith('hsl'))) {
+          color = p;
+          continue;
+        }
+        const m = p.match(/^(\d+(?:\.\d+)?)\s*%?$/);
+        if (m && strokeScale == null) {
+          strokeScale = Number(m[1]) / 100;
         }
       }
-      return { path: line, color: null };
+      return { path, color, strokeScale };
     });
 }
 
-function recolorSvg(svgText: string, color: string): string {
-  if (!svgText || !color) return svgText;
+function transformSvg(svgText: string, color: string | null, strokeScale: number | null): string {
+  if (!svgText) return svgText;
   let s = svgText;
 
-  // Rewrite style="..." so fill/stroke colors become the override, but
-  // leave "none", opacity, and other properties untouched.
-  s = s.replace(/style="([^"]*)"/gi, (_m, styles) => {
-    const parts = String(styles)
-      .split(';')
-      .map((p) => p.trim())
-      .filter(Boolean)
-      .map((decl) => {
-        const m = decl.match(/^(fill|stroke)\s*:\s*(.+)$/i);
-        if (m) {
-          const prop = m[1].toLowerCase();
-          const val = m[2].trim().toLowerCase();
-          if (val === 'none' || val === 'transparent') return decl;
-          return `${prop}:${color}`;
-        }
-        return decl;
-      });
-    return parts.length ? `style="${parts.join(';')}"` : '';
-  });
+  if (color) {
+    s = s.replace(/style="([^"]*)"/gi, (_m, styles) => {
+      const parts = String(styles)
+        .split(';')
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map((decl) => {
+          const m = decl.match(/^(fill|stroke)\s*:\s*(.+)$/i);
+          if (m) {
+            const prop = m[1].toLowerCase();
+            const val = m[2].trim().toLowerCase();
+            if (val === 'none' || val === 'transparent') return decl;
+            return `${prop}:${color}`;
+          }
+          return decl;
+        });
+      return parts.length ? `style="${parts.join(';')}"` : '';
+    });
+    s = s.replace(/\s(fill|stroke)="(?!none\b|transparent\b)[^"]*"/gi, (_m, prop) => ` ${prop}="${color}"`);
+    s = s.replace(/\s(fill|stroke)='(?!none\b|transparent\b)[^']*'/gi, (_m, prop) => ` ${prop}='${color}'`);
+    s = s.replace(/<svg\b([^>]*)>/i, (_m, attrs) => {
+      if (/\bfill=/.test(attrs)) return `<svg${attrs}>`;
+      return `<svg${attrs} fill="${color}" stroke="${color}">`;
+    });
+  }
 
-  // Also rewrite presentation attributes (fill="..." / stroke="...") when not none
-  s = s.replace(/\s(fill|stroke)="(?!none\b|transparent\b)[^"]*"/gi, (_m, prop) => ` ${prop}="${color}"`);
-  s = s.replace(/\s(fill|stroke)='(?!none\b|transparent\b)[^']*'/gi, (_m, prop) => ` ${prop}='${color}'`);
-
-  // Ensure the root <svg> also carries the color as a fallback
-  s = s.replace(/<svg\b([^>]*)>/i, (_m, attrs) => {
-    if (/\bfill=/.test(attrs)) return `<svg${attrs}>`;
-    return `<svg${attrs} fill="${color}" stroke="${color}">`;
-  });
+  if (strokeScale != null && strokeScale > 0 && Math.abs(strokeScale - 1) > 0.001) {
+    const scale = (num: string, unit: string) => {
+      const n = parseFloat(num);
+      if (!isFinite(n)) return num + unit;
+      return `${(n * strokeScale).toFixed(4).replace(/\.?0+$/, '')}${unit || ''}`;
+    };
+    s = s.replace(/stroke-width\s*:\s*([0-9.]+)([a-z%]*)/gi, (_m, num, unit) => `stroke-width:${scale(num, unit)}`);
+    s = s.replace(/stroke-width="([0-9.]+)([a-z%]*)"/gi, (_m, num, unit) => `stroke-width="${scale(num, unit)}"`);
+    s = s.replace(/stroke-width='([0-9.]+)([a-z%]*)'/gi, (_m, num, unit) => `stroke-width='${scale(num, unit)}'`);
+  }
 
   return s;
 }
@@ -347,7 +363,7 @@ function writeLastBackup(d: Date) {
 }
 
 
-function ItemIcon({ raw, color }: { raw: string; color?: string | null }) {
+function ItemIcon({ raw, color, strokeScale }: { raw: string; color?: string | null; strokeScale?: number | null }) {
   const url = resolveAsset(raw);
   const [src, setSrc] = React.useState<string | null>(url);
   React.useEffect(() => {
@@ -362,7 +378,7 @@ function ItemIcon({ raw, color }: { raw: string; color?: string | null }) {
 
     const apply = (text: string) => {
       if (cancelled || !text.includes('<svg')) return;
-      const final = color ? recolorSvg(text, color) : text;
+      const final = (color || strokeScale != null) ? transformSvg(text, color || null, strokeScale ?? null) : text;
       const blob = new Blob([final], { type: 'image/svg+xml' });
       revoked = URL.createObjectURL(blob);
       setSrc(revoked);
@@ -390,7 +406,7 @@ function ItemIcon({ raw, color }: { raw: string; color?: string | null }) {
       cancelled = true;
       if (revoked) URL.revokeObjectURL(revoked);
     };
-  }, [url, color]);
+  }, [url, color, strokeScale]);
   if (!src) return null;
   return <img src={src} alt="" style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0 }} />;
 }
@@ -415,6 +431,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     hideItemText = false,
     icons: iconsRaw = '',
     iconColor = '',
+    strokeWidthPercent = 100,
   } = config;
 
   const [now, setNow] = useState(() => new Date());
@@ -452,10 +469,13 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
       if (!item.image && iconIdx < iconList.length) {
         const entry = iconList[iconIdx++];
         const color = entry.color || (iconColor ? String(iconColor).trim() : null);
-        return { ...item, image: entry.path, imageColor: color };
+        const scale = entry.strokeScale != null ? entry.strokeScale : (Number(strokeWidthPercent) || 100) / 100;
+        return { ...item, image: entry.path, imageColor: color, imageStrokeScale: scale };
       }
-      if (item.image && !item.imageColor && iconColor) {
-        return { ...item, imageColor: String(iconColor).trim() };
+      const color = item.imageColor || (iconColor ? String(iconColor).trim() : null);
+      const scale = item.imageStrokeScale != null ? item.imageStrokeScale : (Number(strokeWidthPercent) || 100) / 100;
+      if (color || scale !== 1) {
+        return { ...item, imageColor: color, imageStrokeScale: scale };
       }
       return item;
     });
@@ -718,7 +738,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.45em', overflow: 'hidden' }}>
-                      {item.image && <ItemIcon raw={item.image} color={item.imageColor} />}
+                      {item.image && <ItemIcon raw={item.image} color={item.imageColor} strokeScale={item.imageStrokeScale} />}
                       {!hideItemText && (
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {item.description}
