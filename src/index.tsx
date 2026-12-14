@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.19';
+const VERSION = '1.0.20';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -261,6 +261,35 @@ function writeLastBackup(d: Date) {
   try {
     localStorage.setItem(LAST_BACKUP_KEY, d.toISOString());
   } catch {}
+}
+
+
+function ItemIcon({ raw }: { raw: string }) {
+  const url = resolveAsset(raw);
+  const [src, setSrc] = React.useState<string | null>(url);
+  React.useEffect(() => {
+    if (!url) { setSrc(null); return; }
+    if (!url.toLowerCase().includes('.svg')) { setSrc(url); return; }
+    let revoked: string | null = null;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(url, { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const text = await res.text();
+        if (cancelled) return;
+        const blob = new Blob([text], { type: 'image/svg+xml' });
+        revoked = URL.createObjectURL(blob);
+        setSrc(revoked);
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+      if (revoked) URL.revokeObjectURL(revoked);
+    };
+  }, [url]);
+  if (!src) return null;
+  return <img src={src} alt="" style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0 }} />;
 }
 
 export default function MaintenanceList({ config = {}, style = {} }: { config?: any; style?: any }) {
@@ -572,13 +601,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.45em', overflow: 'hidden' }}>
-                      {item.image && (
-                        <img
-                          src={resolveAsset(item.image) || undefined}
-                          alt=""
-                          style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0 }}
-                        />
-                      )}
+                      {item.image && <ItemIcon raw={item.image} />}
                       {!hideItemText && (
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {item.description}
