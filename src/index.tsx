@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Pencil, Undo2, HardDriveUpload, SquareCheck, BadgeCheck, Square } from 'lucide-react';
+import { Pencil, Undo2, HardDriveUpload, SquareCheck, BadgeCheck, Square } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.11';
+const VERSION = '1.0.12';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -448,18 +448,19 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                       {(() => {
                         const recent = item.lastCompleted && (now.getTime() - item.lastCompleted.getTime()) < 86400000;
                         const Icon = pct >= 0.5 ? Square : (recent ? BadgeCheck : SquareCheck);
-                        return <Icon size={16} strokeWidth={2.2} style={{ opacity: 0.85, flexShrink: 0 }} />;
+                        return (
+                          <button
+                            onClick={() => markToday(item)}
+                            title="Mark done today"
+                            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0.1em', display: 'flex', opacity: 0.85 }}
+                          >
+                            <Icon size={16} strokeWidth={2.2} />
+                          </button>
+                        );
                       })()}
                       <span style={{ fontVariantNumeric: 'tabular-nums', opacity: pct < 0.15 ? 0.75 : 1 }}>
                         {showDaysSince ? formatSince(item.lastCompleted, now) : formatDate(item.lastCompleted)}
                       </span>
-                      <button
-                        onClick={() => markToday(item)}
-                        title="Mark done today"
-                        style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0.1em', display: 'flex', opacity: 0.7 }}
-                      >
-                        <Check size={16} strokeWidth={2.5} />
-                      </button>
                       <button
                         onClick={() => {
                           setEditingKey(isEditing ? null : item.key);

@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "Ordered maintenance items with gradient row colors. Overrides backed up as a human-readable note in the TickTick Notes list.",
   "author": "cgeveere-byte",
   "license": "MIT",
