@@ -2,9 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Undo2 } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
+const { pluginFetch } = (window as any).__HS_SDK__ || {};
+
 const VERSION = '1.0.5';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
+const HELPER_URL = 'http://127.0.0.1:4001/maintenance/overrides';
 
 interface Item {
   key: string;
@@ -229,6 +232,19 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     return withOverrides;
   }, [itemsRaw, targetDuration, targetUnit, overrides]);
 
+
+  const exportOverrides = async (map: Record<string, string>) => {
+    if (!pluginFetch || !helperToken) return;
+    try {
+      await pluginFetch('maintenance', {
+        url: HELPER_URL,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        payload: JSON.stringify({ token: helperToken, overrides: map }),
+      });
+    } catch {}
+  };
+
   const applyOverride = (key: string, date: Date | null, label: string) => {
     const prev = overrides[key] || null;
     const next = { ...overrides };
@@ -236,6 +252,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     else delete next[key];
     setOverrides(next);
     writeOverrides(next);
+    exportOverrides(next);
     const updated = new Date();
     setLastUpdated(updated);
     writeLastUpdated(updated);
@@ -260,6 +277,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     else delete next[undo.key];
     setOverrides(next);
     writeOverrides(next);
+    exportOverrides(next);
     const updated = new Date();
     setLastUpdated(updated);
     writeLastUpdated(updated);
