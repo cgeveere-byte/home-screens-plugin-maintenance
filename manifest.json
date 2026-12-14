@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Ordered maintenance items with row color interpolated between a 0% and 100% color based on age relative to the target duration.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -14,8 +14,10 @@
     "items": "# HVAC\nChange filter|2026-10-01\nClean vents|2026-06-15\n# Plumbing\nCheck under sink|2026-11-20\nFlush water heater|2025-12-01",
     "targetDuration": 30,
     "targetUnit": "days",
-    "color0": "transparent",
-    "color100": "rgba(127, 29, 29, 0.75)",
+    "color0Hex": "#ffffff",
+    "color0Opacity": 0,
+    "color100Hex": "#7f1d1d",
+    "color100Opacity": 0.75,
     "showDaysSince": false
   },
   "defaultSize": {
@@ -67,17 +69,39 @@
         "enum": ["days", "hours"],
         "default": "days"
       },
-      "color0": {
+      "color0Hex": {
         "type": "string",
         "title": "0% color",
-        "description": "Row background when just completed. Use transparent, rgba(...), or #hex.",
-        "default": "transparent"
+        "description": "Hex color used when an item was just completed.",
+        "default": "#ffffff",
+        "ui:widget": "color"
       },
-      "color100": {
+      "color0Opacity": {
+        "type": "number",
+        "title": "0% opacity",
+        "description": "Opacity of the 0% color (0 = transparent, 1 = solid).",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1,
+        "ui:widget": "slider",
+        "ui:step": 0.05
+      },
+      "color100Hex": {
         "type": "string",
         "title": "100% color",
-        "description": "Row background at or beyond the target duration. Use transparent, rgba(...), or #hex.",
-        "default": "rgba(127, 29, 29, 0.75)"
+        "description": "Hex color used at or beyond the target duration.",
+        "default": "#7f1d1d",
+        "ui:widget": "color"
+      },
+      "color100Opacity": {
+        "type": "number",
+        "title": "100% opacity",
+        "description": "Opacity of the 100% color (0 = transparent, 1 = solid).",
+        "default": 0.75,
+        "minimum": 0,
+        "maximum": 1,
+        "ui:widget": "slider",
+        "ui:step": 0.05
       },
       "showDaysSince": {
         "type": "boolean",

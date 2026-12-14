@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, Undo2 } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
 
@@ -125,6 +125,15 @@ function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
 
+
+function hexWithOpacity(hex: string, opacity: number): string {
+  const c = parseColor(hex);
+  const a = Math.min(1, Math.max(0, Number(opacity) || 0));
+  if (a <= 0.001) return 'transparent';
+  if (a >= 0.999) return `rgb(${c.r}, ${c.g}, ${c.b})`;
+  return `rgba(${c.r}, ${c.g}, ${c.b}, ${a.toFixed(3)})`;
+}
+
 function mixColor(c0: string, c100: string, t: number): string {
   const a = parseColor(c0);
   const b = parseColor(c100);
@@ -181,8 +190,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     items: itemsRaw = '',
     targetDuration = 30,
     targetUnit = 'days',
-    color0 = 'transparent',
-    color100 = 'rgba(127, 29, 29, 0.75)',
+    color0Hex = '#ffffff',
+    color0Opacity = 0,
+    color100Hex = '#7f1d1d',
+    color100Opacity = 0.75,
     showDaysSince = false,
   } = config;
 
@@ -293,7 +304,9 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35em' }}>
             {items.map((item, idx) => {
               const pct = agePercent(item, now);
-              const background = mixColor(color0, color100, pct);
+              const c0 = hexWithOpacity(color0Hex, Number(color0Opacity));
+              const c100 = hexWithOpacity(color100Hex, Number(color100Opacity));
+              const background = mixColor(c0, c100, pct);
               const prevGroup = idx > 0 ? items[idx - 1].group : null;
               const showGroup = item.group && item.group !== prevGroup;
               const isEditing = editingKey === item.key;
