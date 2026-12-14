@@ -1,10 +1,62 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pencil, Undo2, HardDriveUpload, SquareCheck, BadgeCheck, Square } from 'lucide-react';
+
+function Icon({ size = 16, strokeWidth = 2, children, style }: { size?: number; strokeWidth?: number; children: React.ReactNode; style?: React.CSSProperties }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={style}>
+      {children}
+    </svg>
+  );
+}
+
+const Pencil = (p: any) => (
+  <Icon {...p}>
+    <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+    <path d="m15 5 4 4" />
+  </Icon>
+);
+
+const Undo2 = (p: any) => (
+  <Icon {...p}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+  </Icon>
+);
+
+const HardDriveUpload = (p: any) => (
+  <Icon {...p}>
+    <path d="M10 18h.01" />
+    <path d="M12 2v8" />
+    <rect x="2" y="14" width="20" height="8" rx="2" />
+    <path d="M6 18h.01" />
+    <path d="m15 5-3-3-3 3" />
+  </Icon>
+);
+
+const SquareCheck = (p: any) => (
+  <Icon {...p}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="m16 9-5.5 5.5L8 12" />
+  </Icon>
+);
+
+const BadgeCheck = (p: any) => (
+  <Icon {...p}>
+    <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" />
+    <path d="m16 9-5.5 5.5L8 12" />
+  </Icon>
+);
+
+const Square = (p: any) => (
+  <Icon {...p}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+  </Icon>
+);
+
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.15';
+const VERSION = '1.0.16';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
