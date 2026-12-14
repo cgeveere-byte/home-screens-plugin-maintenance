@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ordered maintenance items with Fresh / Aging / Stale conditional formatting based on a customizable target duration.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -14,8 +14,15 @@
     "items": "# HVAC\nChange filter|2026-10-01\nClean vents|2026-06-15\n# Plumbing\nCheck under sink|2026-11-20\nFlush water heater|2025-12-01",
     "targetDuration": 30,
     "targetUnit": "days",
+    "agingMode": "percent",
     "agingPercent": 75,
-    "stalePercent": 100
+    "agingAbsolute": 20,
+    "agingAbsoluteUnit": "days",
+    "staleMode": "percent",
+    "stalePercent": 100,
+    "staleAbsolute": 30,
+    "staleAbsoluteUnit": "days",
+    "showDaysSince": false
   },
   "defaultSize": {
     "w": 480,
@@ -58,21 +65,70 @@
         "enum": ["days", "hours"],
         "default": "days"
       },
+      "agingMode": {
+        "type": "string",
+        "title": "Aging threshold mode",
+        "enum": ["percent", "absolute"],
+        "default": "percent"
+      },
       "agingPercent": {
         "type": "integer",
         "title": "Aging starts at % of target",
-        "description": "Row turns yellow when elapsed time reaches this percent of the target duration.",
+        "description": "Used when Aging mode is percent.",
         "default": 75,
         "minimum": 1,
-        "maximum": 200
+        "maximum": 200,
+        "ui:showWhen": { "field": "agingMode", "equals": "percent" }
+      },
+      "agingAbsolute": {
+        "type": "number",
+        "title": "Aging starts after",
+        "description": "Absolute elapsed time. Used when Aging mode is absolute.",
+        "default": 20,
+        "minimum": 0,
+        "ui:showWhen": { "field": "agingMode", "equals": "absolute" }
+      },
+      "agingAbsoluteUnit": {
+        "type": "string",
+        "title": "Aging absolute unit",
+        "enum": ["days", "hours"],
+        "default": "days",
+        "ui:showWhen": { "field": "agingMode", "equals": "absolute" }
+      },
+      "staleMode": {
+        "type": "string",
+        "title": "Stale threshold mode",
+        "enum": ["percent", "absolute"],
+        "default": "percent"
       },
       "stalePercent": {
         "type": "integer",
         "title": "Stale starts at % of target",
-        "description": "Row turns red when elapsed time reaches this percent of the target duration.",
+        "description": "Used when Stale mode is percent.",
         "default": 100,
         "minimum": 1,
-        "maximum": 500
+        "maximum": 500,
+        "ui:showWhen": { "field": "staleMode", "equals": "percent" }
+      },
+      "staleAbsolute": {
+        "type": "number",
+        "title": "Stale starts after",
+        "description": "Absolute elapsed time. Used when Stale mode is absolute.",
+        "default": 30,
+        "minimum": 0,
+        "ui:showWhen": { "field": "staleMode", "equals": "absolute" }
+      },
+      "staleAbsoluteUnit": {
+        "type": "string",
+        "title": "Stale absolute unit",
+        "enum": ["days", "hours"],
+        "default": "days",
+        "ui:showWhen": { "field": "staleMode", "equals": "absolute" }
+      },
+      "showDaysSince": {
+        "type": "boolean",
+        "title": "Show days/hours since instead of date",
+        "default": false
       }
     }
   }
