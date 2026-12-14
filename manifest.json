@@ -1,8 +1,8 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.17",
-  "description": "Ordered maintenance items with gradient row colors. Two-way sync of overrides with a TickTick note in the Notes list.",
+  "version": "1.0.18",
+  "description": "Ordered maintenance items with gradient row colors. Optional PNG/SVG icons next to (or instead of) item names. Two-way sync with TickTick Notes.",
   "author": "cgeveere-byte",
   "license": "MIT",
   "minAppVersion": "1.7.1",
@@ -21,7 +21,9 @@
     "showDaysSince": false,
     "colorMidHex": "#f59e0b",
     "colorMidOpacity": 0,
-    "colorMidAt": 50
+    "colorMidAt": 50,
+    "hideItemText": false,
+    "icons": ""
   },
   "defaultSize": {
     "w": 480,
@@ -53,7 +55,7 @@
       "items": {
         "type": "string",
         "title": "Items",
-        "description": "One item per line: Description|YYYY-MM-DD. Optional group headers start with #. Optional per-item target as third field (e.g. 14d or 48h).",
+        "description": "One item per line: Description|YYYY-MM-DD. Optional group headers start with #. Optional per-item target (14d or 48h) and/or image path/URL as later fields.",
         "default": "",
         "ui:widget": "textarea"
       },
@@ -138,6 +140,19 @@
       "showDaysSince": {
         "type": "boolean",
         "title": "Show days/hours since instead of date",
+        "default": false
+      },
+      "icons": {
+        "type": "string",
+        "title": "Item icons",
+        "description": "One per line: Description|path-or-url. Place PNG/SVG files in the plugin folder (e.g. icons/filter.png) or use a full URL. Matches by description.",
+        "default": "",
+        "ui:widget": "textarea"
+      },
+      "hideItemText": {
+        "type": "boolean",
+        "title": "Hide item text (show icon only)",
+        "description": "The description is still used for identification and backups.",
         "default": false
       }
     }

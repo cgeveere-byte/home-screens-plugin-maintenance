@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.17';
+const VERSION = '1.0.18';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -68,13 +68,14 @@ interface Item {
   lastCompleted: Date | null;
   group: string;
   targetMs: number | null;
+  image: string | null;
 }
 
 function itemKey(group: string, description: string) {
   return `${group}\0${description}`;
 }
 
-function parseItems(raw: string, globalDuration: number, globalUnit: string): Item[] {
+function parseItems(raw: string, globalDuration: number, globalUnit: string, iconMap: Record<string, string>): Item[] {
   const lines = String(raw || '').replace(/\r/g, '').split('\n');
   const items: Item[] = [];
   let currentGroup = '';
@@ -111,12 +112,24 @@ function parseItems(raw: string, globalDuration: number, globalUnit: string): It
       targetMs = globalUnit === 'hours' ? globalDuration * 3600000 : globalDuration * 86400000;
     }
 
+    let image: string | null = null;
+    for (const p of parts.slice(2)) {
+      if (!p) continue;
+      if (/^(\d+(?:\.\d+)?)\s*[dh]?$/i.test(p)) continue;
+      if (/\.(png|svg|jpe?g|webp|gif)(\?.*)?$/i.test(p) || p.startsWith('http') || p.startsWith('data:') || p.startsWith('/')) {
+        image = p;
+        break;
+      }
+    }
+    if (!image && iconMap[description]) image = iconMap[description];
+
     items.push({
       key: itemKey(currentGroup, description),
       description,
       lastCompleted,
       group: currentGroup,
       targetMs,
+      image,
     });
   }
 
@@ -253,6 +266,8 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     color100Hex = '#7f1d1d',
     color100Opacity = 0.75,
     showDaysSince = false,
+    hideItemText = false,
+    icons: iconsRaw = '',
   } = config;
 
   const [now, setNow] = useState(() => new Date());
@@ -283,7 +298,15 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   }, [undoStack.length]);
 
   const items = useMemo(() => {
-    const base = parseItems(itemsRaw, Number(targetDuration) || 0, String(targetUnit));
+    const iconMap: Record<string, string> = {};
+    for (const line of String(iconsRaw || '').replace(/\r/g, '').split('\n')) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const [desc, ...rest] = t.split('|').map((p) => p.trim());
+      const img = rest.join('|');
+      if (desc && img) iconMap[desc] = img;
+    }
+    const base = parseItems(itemsRaw, Number(targetDuration) || 0, String(targetUnit), iconMap);
     const withOverrides = base.map((item) => {
       const iso = overrides[item.key];
       if (iso) {
@@ -299,7 +322,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
       return a.lastCompleted.getTime() - b.lastCompleted.getTime();
     });
     return withOverrides;
-  }, [itemsRaw, targetDuration, targetUnit, overrides]);
+  }, [itemsRaw, targetDuration, targetUnit, overrides, iconsRaw]);
 
 
   const findNotesProject = async (): Promise<string | null> => {
@@ -537,8 +560,19 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                       background,
                     }}
                   >
-                    <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {item.description}
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.45em', overflow: 'hidden' }}>
+                      {item.image && (
+                        <img
+                          src={item.image}
+                          alt=""
+                          style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0 }}
+                        />
+                      )}
+                      {!hideItemText && (
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {item.description}
+                        </span>
+                      )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4em', flexShrink: 0 }}>
                       {(() => {
