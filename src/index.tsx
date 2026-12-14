@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.23';
+const VERSION = '1.0.24';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -319,6 +319,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     color100Hex = '#7f1d1d',
     color100Opacity = 0.75,
     showDaysSince = false,
+    showPercent = false,
     hideItemText = false,
     icons: iconsRaw = '',
   } = config;
@@ -372,7 +373,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
       if (!a.lastCompleted && !b.lastCompleted) return 0;
       if (!a.lastCompleted) return 1;
       if (!b.lastCompleted) return -1;
-      return a.lastCompleted.getTime() - b.lastCompleted.getTime();
+      return b.lastCompleted.getTime() - a.lastCompleted.getTime();
     });
     return withOverrides;
   }, [itemsRaw, targetDuration, targetUnit, overrides, iconsRaw]);
@@ -635,6 +636,11 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                           </button>
                         );
                       })()}
+                      {showPercent && (
+                        <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: '2.4em', textAlign: 'right', opacity: 0.9 }}>
+                          {Math.round(pct * 100)}%
+                        </span>
+                      )}
                       <span style={{ fontVariantNumeric: 'tabular-nums', opacity: pct < 0.15 ? 0.75 : 1, minWidth: showDaysSince ? '2.6em' : '5.6em', textAlign: 'right' }}>
                         {showDaysSince ? formatSince(item.lastCompleted, now) : formatDate(item.lastCompleted)}
                       </span>

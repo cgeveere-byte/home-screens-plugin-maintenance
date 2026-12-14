@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.23",
+  "version": "1.0.24",
   "description": "Ordered maintenance items with gradient row colors. Optional PNG/SVG icons next to (or instead of) item names. Two-way sync with TickTick Notes.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -19,6 +19,7 @@
     "color100Hex": "#7f1d1d",
     "color100Opacity": 0.75,
     "showDaysSince": false,
+    "showPercent": false,
     "colorMidHex": "#f59e0b",
     "colorMidOpacity": 0,
     "colorMidAt": 50,
@@ -147,6 +148,12 @@
       "showDaysSince": {
         "type": "boolean",
         "title": "Show days/hours since instead of date",
+        "default": false
+      },
+      "showPercent": {
+        "type": "boolean",
+        "title": "Show age percentage",
+        "description": "Show the percentage of the target duration next to the status checkbox.",
         "default": false
       },
       "hideItemText": {
