@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.21';
+const VERSION = '1.0.22';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -86,7 +86,7 @@ function resolveAsset(raw: string | null): string | null {
   return `/api/plugins/asset/maintenance/${encoded}`;
 }
 
-function parseItems(raw: string, globalDuration: number, globalUnit: string, iconMap: Record<string, string>): Item[] {
+function parseItems(raw: string, globalDuration: number, globalUnit: string): Item[] {
   const lines = String(raw || '').replace(/\r/g, '').split('\n');
   const items: Item[] = [];
   let currentGroup = '';
@@ -132,7 +132,6 @@ function parseItems(raw: string, globalDuration: number, globalUnit: string, ico
         break;
       }
     }
-    if (!image && iconMap[description]) image = iconMap[description];
 
     items.push({
       key: itemKey(currentGroup, description),
@@ -145,6 +144,14 @@ function parseItems(raw: string, globalDuration: number, globalUnit: string, ico
   }
 
   return items;
+}
+
+function parseIconList(raw: string): string[] {
+  return String(raw || '')
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'));
 }
 
 function formatDate(d: Date | null): string {
@@ -339,16 +346,16 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
   }, [undoStack.length]);
 
   const items = useMemo(() => {
-    const iconMap: Record<string, string> = {};
-    for (const line of String(iconsRaw || '').replace(/\r/g, '').split('\n')) {
-      const t = line.trim();
-      if (!t || t.startsWith('#')) continue;
-      const [desc, ...rest] = t.split('|').map((p) => p.trim());
-      const img = rest.join('|');
-      if (desc && img) iconMap[desc] = img;
-    }
-    const base = parseItems(itemsRaw, Number(targetDuration) || 0, String(targetUnit), iconMap);
-    const withOverrides = base.map((item) => {
+    const iconList = parseIconList(iconsRaw);
+    const base = parseItems(itemsRaw, Number(targetDuration) || 0, String(targetUnit));
+    let iconIdx = 0;
+    const withIcons = base.map((item) => {
+      if (!item.image && iconIdx < iconList.length) {
+        return { ...item, image: iconList[iconIdx++] };
+      }
+      return item;
+    });
+    const withOverrides = withIcons.map((item) => {
       const iso = overrides[item.key];
       if (iso) {
         const d = new Date(iso);

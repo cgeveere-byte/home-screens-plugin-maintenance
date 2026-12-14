@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "description": "Ordered maintenance items with gradient row colors. Optional PNG/SVG icons next to (or instead of) item names. Two-way sync with TickTick Notes.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -56,6 +56,13 @@
         "type": "string",
         "title": "Items",
         "description": "One item per line: Description|YYYY-MM-DD. Optional group headers start with #. Optional per-item target (14d or 48h) and/or image path/URL as later fields.",
+        "default": "",
+        "ui:widget": "textarea"
+      },
+      "icons": {
+        "type": "string",
+        "title": "Item icons",
+        "description": "One path or URL per line, in the same order as the Items list (group headers are skipped). Relative paths are served from the plugin icons/ folder via /api/plugins/asset/maintenance/. Full /api/backgrounds/serve?file=... URLs also work. Empty lines are ignored.",
         "default": "",
         "ui:widget": "textarea"
       },
@@ -141,13 +148,6 @@
         "type": "boolean",
         "title": "Show days/hours since instead of date",
         "default": false
-      },
-      "icons": {
-        "type": "string",
-        "title": "Item icons",
-        "description": "One per line: Description|filename. Drop PNG/SVG in the plugin icons/ folder. Relative paths are served via /api/plugins/asset/maintenance/. Spaces are fine.",
-        "default": "",
-        "ui:widget": "textarea"
       },
       "hideItemText": {
         "type": "boolean",
