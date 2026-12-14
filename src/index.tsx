@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.24';
+const VERSION = '1.0.25';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -640,6 +640,9 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                         <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: '2.4em', textAlign: 'right', opacity: 0.9 }}>
                           {Math.round(pct * 100)}%
                         </span>
+                      )}
+                      {showPercent && (
+                        <span style={{ opacity: 0.4, padding: '0 0.15em' }}>|</span>
                       )}
                       <span style={{ fontVariantNumeric: 'tabular-nums', opacity: pct < 0.15 ? 0.75 : 1, minWidth: showDaysSince ? '2.6em' : '5.6em', textAlign: 'right' }}>
                         {showDaysSince ? formatSince(item.lastCompleted, now) : formatDate(item.lastCompleted)}
