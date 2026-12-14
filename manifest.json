@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Ordered maintenance items with Fresh / Aging / Stale conditional formatting based on a customizable target duration.",
   "author": "cgeveere-byte",
   "license": "MIT",
