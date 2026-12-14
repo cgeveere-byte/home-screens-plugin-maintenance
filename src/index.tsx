@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.28';
+const VERSION = '1.0.29';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -79,6 +79,7 @@ interface Item {
   group: string;
   targetMs: number | null;
   image: string | null;
+  imageColor: string | null;
 }
 
 function itemKey(group: string, description: string) {
@@ -150,18 +151,67 @@ function parseItems(raw: string, globalDuration: number, globalUnit: string): It
       group: currentGroup,
       targetMs,
       image,
+      imageColor: null,
     });
   }
 
   return items;
 }
 
-function parseIconList(raw: string): string[] {
+function parseIconList(raw: string): { path: string; color: string | null }[] {
   return String(raw || '')
     .replace(/\r/g, '')
     .split('\n')
     .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith('#'));
+    .filter((l) => l && !l.startsWith('#'))
+    .map((line) => {
+      const idx = line.lastIndexOf('|');
+      if (idx > 0) {
+        const path = line.slice(0, idx).trim();
+        const color = line.slice(idx + 1).trim();
+        if (path && color && (color.startsWith('#') || color.startsWith('rgb') || color.startsWith('hsl'))) {
+          return { path, color };
+        }
+      }
+      return { path: line, color: null };
+    });
+}
+
+function recolorSvg(svgText: string, color: string): string {
+  if (!svgText || !color) return svgText;
+  let s = svgText;
+  // Strip existing fill/stroke attributes (keep none and opacity-related)
+  s = s.replace(/\s(fill|stroke)="(?!none\b)[^"]*"/gi, '');
+  s = s.replace(/\s(fill|stroke)='(?!none\b)[^']*'/gi, '');
+  // Strip fill/stroke from style attributes
+  s = s.replace(/style="([^"]*)"/gi, (_m, styles) => {
+    const cleaned = String(styles)
+      .replace(/(?:^|;)\s*(fill|stroke)\s*:[^;]*/gi, '')
+      .replace(/^\s*;+|;+\s*$/g, '')
+      .trim();
+    return cleaned ? `style="${cleaned}"` : '';
+  });
+  // Force the color on the root <svg>
+  s = s.replace(/<svg\b([^>]*)>/i, (_m, attrs) => {
+    return `<svg${attrs} fill="${color}" stroke="${color}">`;
+  });
+  return s;
+}
+
+function decodeDataUrl(url: string): string | null {
+  if (!url.startsWith('data:')) return null;
+  const comma = url.indexOf(',');
+  if (comma < 0) return null;
+  const meta = url.slice(0, comma);
+  const data = url.slice(comma + 1);
+  try {
+    if (/;base64/i.test(meta)) {
+      return atob(data);
+    }
+    return decodeURIComponent(data);
+  } catch {
+    return null;
+  }
 }
 
 function formatDate(d: Date | null): string {
@@ -281,36 +331,50 @@ function writeLastBackup(d: Date) {
 }
 
 
-function ItemIcon({ raw }: { raw: string }) {
+function ItemIcon({ raw, color }: { raw: string; color?: string | null }) {
   const url = resolveAsset(raw);
   const [src, setSrc] = React.useState<string | null>(url);
   React.useEffect(() => {
     if (!url) { setSrc(null); return; }
     setSrc(url);
 
-    // Data URLs (including data:image/svg+xml;...) are used as-is.
-    if (url.startsWith('data:')) return;
+    const isSvg = url.toLowerCase().includes('.svg') || url.startsWith('data:image/svg');
+    if (!isSvg) return;
 
-    // For remote/asset SVGs, retype so the browser treats them as image/svg+xml.
-    if (!url.toLowerCase().includes('.svg')) return;
     let revoked: string | null = null;
     let cancelled = false;
+
+    const apply = (text: string) => {
+      if (cancelled || !text.includes('<svg')) return;
+      const final = color ? recolorSvg(text, color) : text;
+      const blob = new Blob([final], { type: 'image/svg+xml' });
+      revoked = URL.createObjectURL(blob);
+      setSrc(revoked);
+    };
+
+    if (url.startsWith('data:')) {
+      const text = decodeDataUrl(url);
+      if (text) apply(text);
+      return () => {
+        cancelled = true;
+        if (revoked) URL.revokeObjectURL(revoked);
+      };
+    }
+
     (async () => {
       try {
         const res = await fetch(url, { credentials: 'include' });
         if (!res.ok) return;
         const text = await res.text();
-        if (cancelled || !text.includes('<svg')) return;
-        const blob = new Blob([text], { type: 'image/svg+xml' });
-        revoked = URL.createObjectURL(blob);
-        setSrc(revoked);
+        apply(text);
       } catch {}
     })();
+
     return () => {
       cancelled = true;
       if (revoked) URL.revokeObjectURL(revoked);
     };
-  }, [url]);
+  }, [url, color]);
   if (!src) return null;
   return <img src={src} alt="" style={{ width: 28, height: 28, objectFit: 'contain', flexShrink: 0 }} />;
 }
@@ -334,6 +398,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     showPercent = false,
     hideItemText = false,
     icons: iconsRaw = '',
+    iconColor = '',
   } = config;
 
   const [now, setNow] = useState(() => new Date());
@@ -369,7 +434,12 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     let iconIdx = 0;
     const withIcons = base.map((item) => {
       if (!item.image && iconIdx < iconList.length) {
-        return { ...item, image: iconList[iconIdx++] };
+        const entry = iconList[iconIdx++];
+        const color = entry.color || (iconColor ? String(iconColor).trim() : null);
+        return { ...item, image: entry.path, imageColor: color };
+      }
+      if (item.image && !item.imageColor && iconColor) {
+        return { ...item, imageColor: String(iconColor).trim() };
       }
       return item;
     });
@@ -632,7 +702,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.45em', overflow: 'hidden' }}>
-                      {item.image && <ItemIcon raw={item.image} />}
+                      {item.image && <ItemIcon raw={item.image} color={item.imageColor} />}
                       {!hideItemText && (
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {item.description}

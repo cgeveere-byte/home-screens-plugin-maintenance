@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.28",
+  "version": "1.0.29",
   "description": "Ordered maintenance items with gradient row colors. Optional PNG/SVG icons next to (or instead of) item names. Two-way sync with TickTick Notes.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -26,7 +26,8 @@
     "colorMidOpacity": 0,
     "colorMidAt": 50,
     "hideItemText": false,
-    "icons": ""
+    "icons": "",
+    "iconColor": ""
   },
   "defaultSize": {
     "w": 480,
@@ -65,9 +66,16 @@
       "icons": {
         "type": "string",
         "title": "Item icons",
-        "description": "One path or URL per line, in the same order as the Items list (group headers are skipped). Relative paths are served from the plugin icons/ folder via /api/plugins/asset/maintenance/. Full /api/backgrounds/serve?file=... URLs and data: URLs (including data:image/svg+xml;...) also work. Empty lines are ignored.",
+        "description": "One path or URL per line, in the same order as the Items list (group headers are skipped). Optional |#color at the end recolors SVG fill and stroke (transparency is preserved). Relative paths, /api/backgrounds/serve?file=... URLs, and data: URLs all work.",
         "default": "",
         "ui:widget": "textarea"
+      },
+      "iconColor": {
+        "type": "string",
+        "title": "Icon color",
+        "description": "Optional single color (e.g. #ffffff) applied to all SVGs that do not have their own |color. Leave empty to keep original colors.",
+        "default": "",
+        "ui:widget": "color"
       },
       "targetDuration": {
         "type": "number",
