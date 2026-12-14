@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Ordered maintenance items with Fresh / Aging / Stale conditional formatting based on a customizable target duration.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -29,9 +29,16 @@
     "h": 520
   },
   "defaultStyle": {
+    "borderRadius": 12,
     "padding": 16,
-    "backgroundColor": "rgba(0, 0, 0, 0.35)",
-    "fontFamily": "jost"
+    "borderWidth": 1,
+    "borderColor": "rgba(255, 255, 255, 0.15)",
+    "backgroundColor": "rgba(0, 0, 0, 0.4)",
+    "backdropBlur": 12,
+    "shadowSize": 8,
+    "textColor": "#ffffff",
+    "fontSize": 12,
+    "fontFamily": "inter"
   },
   "exports": {
     "component": "default"
