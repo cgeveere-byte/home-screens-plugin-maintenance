@@ -66,7 +66,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.37';
+const VERSION = '1.0.38';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -815,7 +815,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                       })()}
                       {showPercent && (
                         <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: '3em', textAlign: 'right', opacity: 0.9 }}>
-                          {item.lastCompleted ? `${Math.round(pct * 100)}%` : '-%'}
+                          {item.lastCompleted ? `${Math.round(pct * 100)}%` : '_%'}
                         </span>
                       )}
                       {showPercent && (
