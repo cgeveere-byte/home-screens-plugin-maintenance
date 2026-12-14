@@ -42,13 +42,12 @@ const HardDriveUpload = (p: any) => (
   </Icon>
 );
 
-const HardDriveDownload = (p: any) => (
+const RefreshCw = (p: any) => (
   <Icon {...p}>
-    <path d="M12 2v8" />
-    <path d="m16 6-4 4-4-4" />
-    <rect x="2" y="14" width="20" height="8" rx="2" />
-    <path d="M6 18h.01" />
-    <path d="M10 18h.01" />
+    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+    <path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+    <path d="M8 16H3v5" />
   </Icon>
 );
 
@@ -76,7 +75,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.40';
+const VERSION = '1.0.41';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -284,7 +283,8 @@ function formatSince(d: Date | null, now: Date): string {
 function formatTime(d: Date): string {
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
 }
 
 type RGBA = { r: number; g: number; b: number; a: number };
@@ -609,6 +609,8 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         setSyncStatus('pull failed');
         return;
       }
+      recordBackup();
+      setSyncStatus('');
       const data = await res.json();
       const tasks = data.tasks || data || [];
       const note = (Array.isArray(tasks) ? tasks : []).find(
@@ -894,18 +896,15 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
               <Undo2 size={14} />
             </button>
           )}
-          <button
-            onClick={() => pullFromTickTick()}
-            title="Pull from TickTick"
-            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0.1em', display: 'flex', opacity: 0.9 }}
-          >
-            <HardDriveDownload size={14} />
-          </button>
         </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, pointerEvents: 'none' }}>
-          <HardDriveUpload size={12} />
+        <button
+          onClick={() => pullFromTickTick()}
+          title="Pull from TickTick"
+          style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: 4, opacity: 0.9 }}
+        >
+          <RefreshCw size={12} />
           {syncStatus || (lastBackup ? formatTime(lastBackup) : '—')}
-        </span>
+        </button>
       </div>
     </div>
   );
