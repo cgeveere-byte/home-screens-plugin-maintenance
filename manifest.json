@@ -1,7 +1,7 @@
 {
   "id": "maintenance",
   "name": "Maintenance List",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Ordered maintenance items with Fresh / Aging / Stale conditional formatting based on a customizable target duration.",
   "author": "cgeveere-byte",
   "license": "MIT",
@@ -57,7 +57,8 @@
         "description": "Expected interval between completions (used when an item has no per-item target).",
         "default": 30,
         "minimum": 1,
-        "maximum": 3650
+        "maximum": 3650,
+        "ui:widget": "text"
       },
       "targetUnit": {
         "type": "string",
@@ -86,7 +87,8 @@
         "description": "Absolute elapsed time. Used when Aging mode is absolute.",
         "default": 20,
         "minimum": 0,
-        "ui:showWhen": { "field": "agingMode", "equals": "absolute" }
+        "ui:showWhen": { "field": "agingMode", "equals": "absolute" },
+        "ui:widget": "text"
       },
       "agingAbsoluteUnit": {
         "type": "string",
@@ -116,7 +118,8 @@
         "description": "Absolute elapsed time. Used when Stale mode is absolute.",
         "default": 30,
         "minimum": 0,
-        "ui:showWhen": { "field": "staleMode", "equals": "absolute" }
+        "ui:showWhen": { "field": "staleMode", "equals": "absolute" },
+        "ui:widget": "text"
       },
       "staleAbsoluteUnit": {
         "type": "string",
