@@ -56,7 +56,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.25';
+const VERSION = '1.0.26';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -318,6 +318,8 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     colorMidAt = 50,
     color100Hex = '#7f1d1d',
     color100Opacity = 0.75,
+    colorNoneHex = '#ffffff',
+    colorNoneOpacity = 0,
     showDaysSince = false,
     showPercent = false,
     hideItemText = false,
@@ -576,20 +578,24 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35em' }}>
             {items.map((item, idx) => {
               const pct = agePercent(item, now);
-              const c0 = hexWithOpacity(color0Hex, Number(color0Opacity));
-              const c100 = hexWithOpacity(color100Hex, Number(color100Opacity));
-              const midOp = Number(colorMidOpacity) || 0;
               let background;
-              if (midOp > 0.001) {
-                const midAt = Math.min(0.99, Math.max(0.01, (Number(colorMidAt) || 50) / 100));
-                const cMid = hexWithOpacity(colorMidHex, midOp);
-                if (pct <= midAt) {
-                  background = mixColor(c0, cMid, pct / midAt);
-                } else {
-                  background = mixColor(cMid, c100, (pct - midAt) / (1 - midAt));
-                }
+              if (!item.lastCompleted) {
+                background = hexWithOpacity(colorNoneHex, Number(colorNoneOpacity));
               } else {
-                background = mixColor(c0, c100, pct);
+                const c0 = hexWithOpacity(color0Hex, Number(color0Opacity));
+                const c100 = hexWithOpacity(color100Hex, Number(color100Opacity));
+                const midOp = Number(colorMidOpacity) || 0;
+                if (midOp > 0.001) {
+                  const midAt = Math.min(0.99, Math.max(0.01, (Number(colorMidAt) || 50) / 100));
+                  const cMid = hexWithOpacity(colorMidHex, midOp);
+                  if (pct <= midAt) {
+                    background = mixColor(c0, cMid, pct / midAt);
+                  } else {
+                    background = mixColor(cMid, c100, (pct - midAt) / (1 - midAt));
+                  }
+                } else {
+                  background = mixColor(c0, c100, pct);
+                }
               }
               const prevGroup = idx > 0 ? items[idx - 1].group : null;
               const showGroup = item.group && item.group !== prevGroup;
