@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Pencil, Undo2 } from 'lucide-react';
+import { Check, Pencil, Undo2, HardDriveUpload, SquareCheck, BadgeCheck, Square } from 'lucide-react';
 import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.10';
+const VERSION = '1.0.11';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
-const LAST_UPDATED_KEY = 'hs-maintenance-lastupdated-v1';
+const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
 const NOTES_PROJECT_KEY = 'hs-maintenance-notes-project-id';
 
@@ -172,18 +172,18 @@ function writeOverrides(overrides: Record<string, string>) {
   } catch {}
 }
 
-function readLastUpdated(): Date | null {
+function readLastBackup(): Date | null {
   try {
-    const raw = localStorage.getItem(LAST_UPDATED_KEY);
+    const raw = localStorage.getItem(LAST_BACKUP_KEY);
     return raw ? new Date(raw) : null;
   } catch {
     return null;
   }
 }
 
-function writeLastUpdated(d: Date) {
+function writeLastBackup(d: Date) {
   try {
-    localStorage.setItem(LAST_UPDATED_KEY, d.toISOString());
+    localStorage.setItem(LAST_BACKUP_KEY, d.toISOString());
   } catch {}
 }
 
@@ -205,7 +205,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
 
   const [now, setNow] = useState(() => new Date());
   const [overrides, setOverrides] = useState<Record<string, string>>(() => readOverrides());
-  const [lastUpdated, setLastUpdated] = useState<Date>(() => readLastUpdated() || new Date());
+  const [lastBackup, setLastBackup] = useState<Date | null>(() => readLastBackup());
   const [undo, setUndo] = useState<{ key: string; prev: string | null; at: number; label: string } | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editDays, setEditDays] = useState(0);
@@ -293,6 +293,12 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     return lines.join('\n').trim();
   };
 
+  const recordBackup = () => {
+    const d = new Date();
+    setLastBackup(d);
+    writeLastBackup(d);
+  };
+
   const backupToTickTick = async (map: Record<string, string>) => {
     if (!pluginFetch) return;
     try {
@@ -314,7 +320,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
           secretInjections: { header: { Authorization: 'Bearer {{api_token}}' } },
           payload: JSON.stringify(body),
         });
-        if (res && res.ok) return;
+        if (res && res.ok) {
+          recordBackup();
+          return;
+        }
       }
 
       const res = await pluginFetch('ticktick', {
@@ -329,6 +338,7 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         if (data && data.id) {
           try { localStorage.setItem(NOTE_TASK_KEY, data.id); } catch {}
         }
+        recordBackup();
       }
     } catch {}
   };
@@ -341,9 +351,6 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     setOverrides(next);
     writeOverrides(next);
     backupToTickTick(next);
-    const updated = new Date();
-    setLastUpdated(updated);
-    writeLastUpdated(updated);
     setUndo({ key, prev, at: Date.now(), label });
   };
 
@@ -366,9 +373,6 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     setOverrides(next);
     writeOverrides(next);
     backupToTickTick(next);
-    const updated = new Date();
-    setLastUpdated(updated);
-    writeLastUpdated(updated);
     setUndo(null);
   };
 
@@ -441,6 +445,11 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
                       {item.description}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4em', flexShrink: 0 }}>
+                      {(() => {
+                        const recent = item.lastCompleted && (now.getTime() - item.lastCompleted.getTime()) < 86400000;
+                        const Icon = pct >= 0.5 ? Square : (recent ? BadgeCheck : SquareCheck);
+                        return <Icon size={16} strokeWidth={2.2} style={{ opacity: 0.85, flexShrink: 0 }} />;
+                      })()}
                       <span style={{ fontVariantNumeric: 'tabular-nums', opacity: pct < 0.15 ? 0.75 : 1 }}>
                         {showDaysSince ? formatSince(item.lastCompleted, now) : formatDate(item.lastCompleted)}
                       </span>
@@ -501,7 +510,10 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4, fontSize: '10px', lineHeight: 1.2, opacity: 0.4, flexShrink: 0, pointerEvents: 'none', userSelect: 'none' }}>
         <span>v{VERSION}</span>
-        <span>updated {formatTime(lastUpdated)}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <HardDriveUpload size={12} />
+          {lastBackup ? formatTime(lastBackup) : '—'}
+        </span>
       </div>
     </div>
   );
