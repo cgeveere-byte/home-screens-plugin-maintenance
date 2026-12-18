@@ -75,7 +75,7 @@ import { hostFrameStyle } from './host-style';
 
 const { pluginFetch } = (window as any).__HS_SDK__ || {};
 
-const VERSION = '1.0.41';
+const VERSION = '1.0.42';
 const OVERRIDES_KEY = 'hs-maintenance-overrides-v1';
 const LAST_BACKUP_KEY = 'hs-maintenance-lastbackup-v1';
 const NOTE_TASK_KEY = 'hs-maintenance-note-task-id';
@@ -558,7 +558,9 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
     for (const [key, iso] of Object.entries(map)) {
       const [group, desc] = key.split('\0');
       const d = new Date(iso);
-      const dateStr = isNaN(d.getTime()) ? iso : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const dateStr = isNaN(d.getTime())
+        ? iso
+        : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
       const g = group || '(ungrouped)';
       if (!byGroup[g]) byGroup[g] = [];
       byGroup[g].push({ desc: desc || key, date: dateStr });
@@ -581,10 +583,11 @@ export default function MaintenanceList({ config = {}, style = {} }: { config?: 
         group = line.replace(/^#+\s*/, '').trim();
         continue;
       }
-      const m = line.match(/^(.+?)\s*[—–-]\s*(\d{4}-\d{2}-\d{2})\s*$/);
+      const m = line.match(/^(.+?)\s*[—–-]\s*(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2})?))?\s*$/);
       if (m) {
         const desc = m[1].trim();
-        const d = new Date(m[2] + 'T12:00:00');
+        const when = m[3] ? `${m[2]}T${m[3]}` : `${m[2]}T12:00:00`;
+        const d = new Date(when);
         if (!isNaN(d.getTime())) {
           map[`${group}\0${desc}`] = d.toISOString();
         }
